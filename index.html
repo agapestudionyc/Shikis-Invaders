@@ -16,6 +16,7 @@
 /* if anything crashes, show it on screen so it can be reported */
 (function () {
   const show = msg => { let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;right:8px;z-index:9999;background:#8a1d3c;color:#fff;font:11px/1.4 monospace;padding:8px 10px;border:2px solid #fff;white-space:pre-wrap;max-height:40vh;overflow:auto'; el.onclick = () => el.remove(); document.body.appendChild(el); } el.textContent = 'ERROR (screenshot this, tap to close):\n' + msg + '\n' + navigator.userAgent; };
+  window.__err = show;
   addEventListener('error', e => show((e.message || 'error') + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
   addEventListener('unhandledrejection', e => show('promise: ' + (e.reason && e.reason.message || e.reason)));
 })();
@@ -897,6 +898,7 @@ FACE.onload = () => {
   const mk2 = col => { const c = document.createElement('canvas'); c.width = FACE.width; c.height = FACE.height; const g = c.getContext('2d'); g.drawImage(FACE, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
   FACEX = { r: mk2('#ff2050'), c: mk2('#20f0ff'), w: mk2('#ffffff') };
 };
+FACE.onerror = () => { if (!/png$/.test(FACE.src)) FACE.src = 'face.png'; };   // older Safari: no WebP
 FACE.src = 'face.webp';
 const FM = { mouth: 478 / 600, eyes: [[150 / 440, 315 / 600], [285 / 440, 315 / 600]], mw: 0.34, ar: 440 / 600 };
 const SEC_HP = 340, SEC_LIFE = 5, SEC_NAME = 'THE HUNGRY BOYFRIEND';
@@ -1160,7 +1162,7 @@ function drawSecret(ctx, W, H) {
   }
   for (let k = 0; k < 40; k++) { const ang = k * 2.39 + t * 0.2, f = ((t * 0.9 + k * 0.137) % 1); const r1 = f * f * U, r2 = r1 + f * U * 0.08; ctx.strokeStyle = `rgba(255,255,255,${f * 0.7})`; ctx.lineWidth = 1 + f * 2; ctx.beginPath(); ctx.moveTo(vx + Math.cos(ang) * r1, vy + Math.sin(ang) * r1); ctx.lineTo(vx + Math.cos(ang) * r2, vy + Math.sin(ang) * r2); ctx.stroke(); }
   // the face
-  drawHungryFace(ctx, W, H, S, B);
+  try { drawHungryFace(ctx, W, H, S, B); } catch (err) { render.dirty = true; if (!drawSecret.rep) { drawSecret.rep = 1; window.__err && window.__err('face: ' + err.message); } }
   // kittens (far first) with rainbow trails
   for (const k of [...S.kits].sort((a, b) => (a.happy ? 2 : a.t / a.dur) - (b.happy ? 2 : b.t / b.dur))) {
     if (k.happy) { drawKitten(ctx, k.type, 'happy', k.hx * W, k.hy * H, k.hsz * (1 - k.t * 0.4), k.rot, false, U); continue; }
@@ -1225,7 +1227,7 @@ function drawHungryFace(ctx, W, H, S, B) {
   if (!FACE.complete || !FACE.width) return;
   const g = faceGeo(B), fw = g.w * H, fh = g.h * H, x0 = g.cx * W - fw / 2, y0 = g.top * H, my = FM.mouth * FACE.height, gap = g.gap * H;
   const alpha = B.mode === 'enter' ? clamp(B.mt / 1.5, 0, 1) : 1;
-  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.save(); try { ctx.globalAlpha = alpha;
   // halo
   const hal = ctx.createRadialGradient(g.cx * W, (g.top + g.h * 0.5) * H, fh * 0.2, g.cx * W, (g.top + g.h * 0.5) * H, fh * 0.75);
   hal.addColorStop(0, `hsla(${(S.t * 120) % 360},100%,60%,.55)`); hal.addColorStop(1, 'hsla(0,0%,0%,0)');
@@ -1261,7 +1263,7 @@ function drawHungryFace(ctx, W, H, S, B) {
     for (const [ex, ey] of FM.eyes) { const px = x0 + ex * fw, py = y0 + ey * fh, r = fw * 0.07; const eg = ctx.createRadialGradient(px, py, 0, px, py, r); eg.addColorStop(0, 'rgba(255,60,60,.95)'); eg.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = eg; ctx.fillRect(px - r, py - r, r * 2, r * 2); }
     ctx.globalCompositeOperation = 'source-over';
   }
-  ctx.restore();
+  } finally { ctx.restore(); }
 }
 function drawUtensil(ctx, kind, x, y, s, rot) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -1968,7 +1970,12 @@ function stageClear() {
    ===================================================================== */
 function render() {
   b.imageSmoothingEnabled = false;
-  if (G && G.secret && (state === 'play' || state === 'paused')) { fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.imageSmoothingEnabled = true; drawSecret(fctx, fcv.width, fcv.height); return; }
+  if (G && G.secret && (state === 'play' || state === 'paused')) {
+    if (render.dirty) { render.dirty = false; fcv.width = fcv.width; }   // resets every canvas setting left behind by a failed frame
+    fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over'; fctx.imageSmoothingEnabled = true;
+    try { drawSecret(fctx, fcv.width, fcv.height); } catch (err) { render.dirty = true; throw err; }
+    return;
+  }
   if (G && (state === 'play' || state === 'paused' || state === 'results' || state === 'out')) drawGame(); else drawAttract();
   fctx.setTransform(1, 0, 0, 1, 0, 0);
   fctx.imageSmoothingEnabled = false;
@@ -2586,7 +2593,7 @@ function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
   requestAnimationFrame(loop);
   try { pollPads(dt); update(dt); render(); }
-  catch (err) { if (!loop.reported) { loop.reported = true; setTimeout(() => { throw err; }); } }
+  catch (err) { const m = String(err && err.message); if (loop.last !== m) { loop.last = m; window.__err && window.__err(m + '\n' + String(err && err.stack || '').split('\n').slice(0, 3).join('\n')); } }
 }
 buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS();
 requestAnimationFrame(loop);
