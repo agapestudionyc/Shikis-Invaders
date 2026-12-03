@@ -43,6 +43,8 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #weap{display:flex;align-items:center;gap:5px;font-size:7px;color:var(--lav)}
 #weap img{width:14px;height:24px}
 .pip{width:7px;height:9px;background:#2a1a63}
+.pip.last{background:#5a1a40}
+.sup{font-size:9px;color:#ffd84a;animation:ihint .5s steps(2) infinite;padding:2px 4px}
 .pip.on{background:var(--cream);box-shadow:0 0 4px #ffd84a}
 #meterWrap{display:flex;align-items:center;gap:5px;font-size:7px;color:#b8ffb0}
 #meter{flex:1;height:9px;background:#2a1a63;position:relative;overflow:hidden}
@@ -760,6 +762,7 @@ const TIPS = {
   regen: ['THESE CATS HEAL', 'KEEP SHOOTING THEM'],
   acid: ['ACID! YOU CAN NOT', 'SHOOT IT. DODGE IT!'],
   chonk: ['BIG CHONK!', 'IT TAKES LOTS OF HITS'],
+  super: ['SUPER POWER FOR 20 SECONDS!', 'THEN YOUR WEAPON RESETS TO LV1'],
   laser: ['SPARKLY GIFT!', 'CATCH IT WHEN RED: LASER'],
   boss: ['POP THE 3 ORBS', 'TO BREAK THE SHIELD'],
   core: ['SHIELD DOWN!', 'SHOOT THE BOSS NOW'],
@@ -818,8 +821,9 @@ function startStage(d) {
   syncHearts();
   if (save.hearts <= 0) { showOut(); return; }
   const C = config(d);
+  save.weapon = 'fish'; save.wlvl = 1;
   G = {
-    d, C, score: 0, time: 0, shake: 0, flash: 0, heartsLost: 0, lives: 3,
+    d, C, score: 0, time: 0, shake: 0, flash: 0, heartsLost: 0, lives: 3, superT: 0,
     ship: { x: BW / 2, y: BH - 26, tx: BW / 2, ty: BH - 26, inv: 2, alive: true, fireT: 0.4 },
     bullets: [], cats: [], rocks: [], shots: [], drops: [], parts: [], timers: [], puddles: [],
     form: null, ring: null, boss: null, roomba: null, roombaT: rand(14, 22), pendingRocks: 0,
@@ -1059,7 +1063,7 @@ function hurtPlayer() {
   const s = G.ship;
   if (!s.alive || s.inv > 0 || G.eff.shield > 0) return;
   G.lives--; G.heartsLost++; tip('hurt');
-  save.wlvl = Math.max(1, save.wlvl - 1);
+  if (G.superT > 0) { G.superT = 0; save.wlvl = 1; } else save.wlvl = Math.max(1, save.wlvl - 1);
   if (save.weapon === 'laser') { save.weapon = 'fish'; floatText(G.ship.x, G.ship.y - 16, 'LASER LOST!', '#ff3d6e'); }
   persist();
   G.shake = 0.5; G.flash = 0.25; SFX.hurt();
@@ -1091,6 +1095,21 @@ function useItem(k) {
 const WEAPONS = ['fish', 'sardine', 'laser'];
 // laser is rare: only some gifts (from world 2) carry it, and it shows for a short red flash in the cycle
 const giftWeapon = dr => { if (!dr.lz) return WEAPONS[Math.floor(dr.t / 1.8) % 2]; const m = dr.t % 4.4; return m < 1.8 ? 'fish' : m < 3.6 ? 'sardine' : 'laser'; };
+const SUPER_T = 20;
+function powerUp(label) {
+  const s = G.ship;
+  if (G.superT > 0) { G.score += 300; floatText(s.x, s.y - 16, '+300'); return; }
+  save.wlvl = Math.min(5, save.wlvl + 1);
+  if (save.wlvl >= 5) {
+    G.superT = SUPER_T; G.flash = 0.3; G.shake = 0.3;
+    G.banner = { t: 1.8, big: 'SUPER POWER!', small: '20 SECONDS - THEN IT RESETS' };
+    SFX.power(); tip('super');
+  } else floatText(s.x, s.y - 16, label + ' LV' + save.wlvl, '#ffe9a8');
+}
+function endSuper(msg) {
+  G.superT = 0; save.wlvl = 1; persist();
+  floatText(G.ship.x, G.ship.y - 16, msg, '#c8b8ff'); renderPanel();
+}
 function collect(dr) {
   const s = G.ship;
   if (dr.kind === 'kibble') {
@@ -1098,11 +1117,11 @@ function collect(dr) {
     if (save.kibble >= KIBBLE_PER_BOMB) { save.kibble = 0; if (save.bombs < 5) save.bombs++; floatText(s.x, s.y - 16, '+1 BOMB!', '#b8ffb0'); SFX.power(); }
   } else if (dr.kind === 'gift') {
     const w = giftWeapon(dr);
-    if (w === save.weapon) { if (save.wlvl < 5) save.wlvl++; else G.score += 500; floatText(s.x, s.y - 16, 'POWER UP!', '#ffe9a8'); }
+    if (w === save.weapon) powerUp('POWER UP!');
     else { save.weapon = w; floatText(s.x, s.y - 16, { fish: 'FISH BLASTER', sardine: 'SARDINE SPREAD', laser: 'LASER POINTER' }[w], '#ffe9a8'); }
     SFX.power();
   } else if (dr.kind === 'tuna') {
-    if (save.wlvl < 5) { save.wlvl++; floatText(s.x, s.y - 16, 'TUNA! LV' + save.wlvl, '#ffe9a8'); } else { G.score += 300; floatText(s.x, s.y - 16, '+300'); }
+    powerUp('TUNA!');
     SFX.power();
   } else if (dr.kind === 'heart') {
     G.lives = Math.min(3, G.lives + 1); floatText(s.x, s.y - 16, '+1 LIFE!', '#7fe6ff'); SFX.power();
@@ -1134,6 +1153,7 @@ function update(dt) {
   updateForm(edt); updateCats(edt); updateRocks(edt); updateBoss(dt); updateRoomba(dt);
   enemyFire(edt);
   updateBullets(dt); updateShots(edt); updateDrops(dt); updateParts(dt);
+  if (g.superT > 0) { g.superT -= dt; if (g.superT <= 0) endSuper('POWER RESET'); }
   if (g.comboT > 0) g.comboT -= dt;
   if (g.ship.alive && !g.done) updateTips(dt);
   if (!g.ship.alive) { g.deadT -= dt; if (g.deadT <= 0) showOut(); }
@@ -1149,7 +1169,7 @@ function updateShip(dt) {
   s.inv = Math.max(0, s.inv - dt);
   G.beam = null;
   if (!s.alive || G.done) return;
-  const L = save.wlvl;
+  const sup = G.superT > 0, L = sup ? 6 : save.wlvl;
   if (save.weapon === 'laser') {
     const w = 1 + L, dps = 8 + L * 4;
     G.beam = { x: s.x, y: s.y - 7, w };
@@ -1169,12 +1189,12 @@ function updateShip(dt) {
   s.fireT -= dt;
   if (s.fireT > 0) return;
   if (save.weapon === 'fish') {
-    s.fireT = 0.14;
-    const sets = [[0], [-3, 3], [-5, 0, 5], [-7, -2, 2, 7], [-9, -4, 0, 4, 9]][L - 1];
+    s.fireT = sup ? 0.1 : 0.15;
+    const sets = [[0], [-3, 3], [-4, 0, 4], [-6, -2, 2, 6], [-6, -2, 2, 6], [-10, -5, -1, 1, 5, 10]][L - 1];
     sets.forEach((o, i) => { const ang = L >= 4 && (i === 0 || i === sets.length - 1) ? Math.sign(o) * 0.12 : 0; G.bullets.push({ x: s.x + o, y: s.y - 6, vx: Math.sin(ang) * 260, vy: -Math.cos(ang) * 260, dmg: 1, spr: 'fishB' }); });
   } else {
-    s.fireT = 0.26;
-    const n = 1 + 2 * L, spread = 0.35 + L * 0.15;
+    s.fireT = sup ? 0.2 : 0.3;
+    const n = [1, 3, 3, 5, 5, 9][L - 1], spread = 0.3 + Math.min(L, 5) * 0.1 + (sup ? 0.3 : 0);
     for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * spread; G.bullets.push({ x: s.x, y: s.y - 6, vx: Math.sin(a) * 230, vy: -Math.cos(a) * 230, dmg: 1, spr: 'fishY' }); }
   }
   SFX.shoot();
@@ -1460,6 +1480,10 @@ function drawGame() {
     }
   }
   const s = g.ship;
+  if (g.superT > 0 && s.alive && (g.superT > 3 || Math.floor(clock * 8) % 2)) {
+    for (let k = 0; k < 6; k++) { const a = clock * 6 + k * TAU / 6; b.fillStyle = k % 2 ? '#ffd84a' : '#ff4f97'; b.fillRect(Math.round(s.x + Math.cos(a) * 10), Math.round(s.y + Math.sin(a) * 10), 2, 2); }
+    text('SUPER ' + Math.ceil(g.superT), s.x, s.y + 9, '#ffd84a', 1, 'center');
+  }
   if (s.alive && !(s.inv > 0 && Math.floor(s.inv * 12) % 2)) {
     blitC(SPR.ship, s.x, s.y);
     b.fillStyle = Math.floor(clock * 20) % 2 ? '#ffd84a' : '#ff8a3a';
@@ -1585,9 +1609,9 @@ function renderPanel() {
   $('heartTimer').textContent = save.hearts < MAXH ? 'NEXT ' + fmt(msToNext()) : 'FULL';
   $('score').textContent = String(G ? G.score : 0).padStart(6, '0');
   $('stageLbl').textContent = G ? `${G.C.w}-${G.C.s}` : '';
-  const wk = save.weapon + save.wlvl;
+  const sup = G && G.superT > 0, wk = save.weapon + save.wlvl + (sup ? 'S' + Math.ceil(G.superT) : '');
   if ($('weap').dataset.v !== wk) {
-    $('weap').innerHTML = `<img class="px" src="${iconUrl['weap_' + save.weapon]}"><span>${{ fish: 'FISH', sardine: 'SARDINE', laser: 'LASER' }[save.weapon]}</span>` + [1, 2, 3, 4, 5].map(i => `<span class="pip ${i <= save.wlvl ? 'on' : ''}"></span>`).join('');
+    $('weap').innerHTML = `<img class="px" src="${iconUrl['weap_' + save.weapon]}"><span>${{ fish: 'FISH', sardine: 'SARDINE', laser: 'LASER' }[save.weapon]}</span>` + (sup ? `<span class="sup">SUPER ${Math.ceil(G.superT)}s</span>` : [1, 2, 3, 4, 5].map(i => `<span class="pip ${i <= save.wlvl ? 'on' : ''} ${i === 5 ? 'last' : ''}"></span>`).join(''));
     $('weap').dataset.v = wk;
   }
   $('meterFill').style.width = (save.kibble / KIBBLE_PER_BOMB * 100) + '%'; $('meterN').textContent = `${save.kibble}/${KIBBLE_PER_BOMB}`;
