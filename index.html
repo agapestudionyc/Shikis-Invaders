@@ -1509,7 +1509,7 @@ requestAnimationFrame(loop);
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('andBtnRow').style.display = ''; });
   $('andInstall').onclick = async () => { if (!deferred) return; deferred.prompt(); const r = await deferred.userChoice; deferred = null; $('andBtnRow').style.display = 'none'; if (r.outcome === 'accepted') close(); };
   addEventListener('appinstalled', close);
-  if (!standalone && !framed && (isIOS || isAnd)) open();
+  if (/[?&]install/.test(location.search) || (!standalone && !framed && (isIOS || isAnd))) open();
 })();
 window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist };
 </script>
