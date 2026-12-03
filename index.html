@@ -453,7 +453,8 @@ function config(d) {
     armor: d >= 4 ? Math.min(0.4, 0.08 + d * 0.008) : 0,
     dive: d >= 6 ? Math.max(1.6, 6 - d * 0.09) : 0,
     speed: 9 + d * 0.5,
-    bossHp: (8 + Math.floor(w / 3)) * (55 + w * 2),
+    bossHp: Math.round((8 + Math.floor(w / 3)) * (55 + w * 2) * ([0.7, 0.8, 0.9][w - 1] || 1)),
+    bossEase: [0.7, 0.8, 0.9][w - 1] || 1,
   };
 }
 
@@ -1340,7 +1341,7 @@ function nextWave() {
   if (g.pwave >= C.phases[g.phase].length) {
     g.phase++; g.pwave = 0;
     if (g.phase >= 5) { stageClear(); return; }
-    dropItem('gift', rand(30, BW - 30), -8);
+    if (g.phase % 2 === 0) dropItem('gift', rand(30, BW - 30), -8);   // a gift after phases 2 and 4 only
   }
   const type = C.phases[g.phase][g.pwave++];
   g.waveI++;
@@ -1408,7 +1409,7 @@ function podPos(B, i) {
   return [B.x + POD_OFF[i][0], B.y + POD_OFF[i][1] + Math.sin(B.t * 3 + i) * 2];
 }
 function raiseShield(B, first) {
-  const C = G.C, hp = Math.round((10 + C.d * 0.3) * (1 + Math.min(B.cycle, 6) * 0.05) * (C.cm || 1));
+  const C = G.C, hp = Math.round((10 + C.d * 0.3) * (1 + Math.min(B.cycle, 6) * 0.05) * (C.cm || 1) * (C.bossEase || 1));
   B.pods = [0, 1, 2].map(i => ({ i, hp, max: hp, dead: false, rev: 0, flash: 0, fireT: rand(2, 4) }));
   B.exposeT = 0;
   if (!first) { B.cycle++; G.banner = { t: 1.2, big: 'SHIELD UP', small: '' }; SFX.bonk(); }
@@ -1470,7 +1471,7 @@ function bossAttack(B) {
   else if (p === 3) { const k = crazy ? 20 : 14, off = rand(TAU); for (let i = 0; i < k; i++) { const a = off + i / k * TAU; shot(i % 2 ? 'acid' : 'fur', mx, B.y, Math.cos(a) * sp * 0.7, Math.sin(a) * sp * 0.7); } }
   else if (p === 4) { for (let i = 0; i < 10; i++) G.timers.push({ t: i * 0.07, fn: () => { if (!G.boss) return; const a = 0.4 + i / 10 * 2.3; shot('acid', G.boss.x, G.boss.y + 14, Math.cos(a) * sp, Math.sin(a) * sp); } }); }
   else { for (let i = 0; i < 24; i++) G.timers.push({ t: i * 0.05, fn: () => { if (!G.boss) return; const a = i * 0.55 + G.time; shot(i % 3 ? 'acid' : 'fur', G.boss.x, G.boss.y, Math.cos(a) * sp * 0.8, Math.sin(a) * sp * 0.8); } }); }
-  B.atkT = Math.max(0.7, 2.0 - rage * 0.8 - C.d * 0.008 - (B.phase === 2 ? 0.3 : 0));
+  B.atkT = Math.max(0.7, 2.0 - rage * 0.8 - C.d * 0.008 - (B.phase === 2 ? 0.3 : 0)) + (1 - (C.bossEase || 1)) * 1.5;
 }
 function bossTransform(B) {
   B.phase = 2; B.transformT = 2.2; raiseShield(B); B.mut = B.final ? 3 : Math.min(3, B.mut + 1);
@@ -1527,7 +1528,7 @@ function part(kind, x, y, vx, vy, life, col, size = 1, txt) {
 }
 function floatText(x, y, t, col = '#ffe9a8') { part('text', x, y, 0, -22, 0.9, col, 1, t); }
 function addScore(p, x, y) { G.score += p; if (x !== undefined) floatText(x, y, '+' + p); }
-function dropItem(kind, x, y, item) { G.drops.push({ lz: kind === 'gift' && G.d > 5 && rand() < 0.15, kind, x, y, vy: kind === 'kibble' ? 34 : 22, t: 0, item, vx: kind === 'kibble' ? rand(-12, 12) : 0 }); }
+function dropItem(kind, x, y, item) { const lz = kind === 'gift' && G.d > 5 && rand() < 0.25; G.drops.push({ lz, kind, x, y, vy: kind === 'kibble' ? 34 : 22, t: 0, item, vx: kind === 'kibble' ? rand(-12, 12) : 0 }); }
 function timeScale() { return G.eff.nap > 0 ? 0.4 : 1; }
 
 function killCat(c) {
@@ -1543,9 +1544,9 @@ function killCat(c) {
   SFX.meow();
   if (rand() < 0.6) dropItem('kibble', c.x, c.y);
   const rr = rand();
-  if (rr < 0.014) dropItem('gift', c.x, c.y);
-  else if (rr < 0.04) dropItem('tuna', c.x, c.y);
-  else if (rr < 0.075) dropItem('item', c.x, c.y, ['bomb', 'shield', 'nap', 'magnet'][irand(0, 3)]);
+  if (rr < 0.007) dropItem('gift', c.x, c.y);
+  else if (rr < 0.019) dropItem('tuna', c.x, c.y);
+  else if (rr < 0.044) dropItem('item', c.x, c.y, ['bomb', 'shield', 'nap', 'magnet'][irand(0, 3)]);
 }
 function damageCat(c, dmg) {
   if (c.dead) return;
@@ -1701,7 +1702,7 @@ function updateShip(dt) {
   } else {
     s.fireT = sup ? 0.2 : 0.3;
     const n = [1, 3, 3, 5, 5, 9][L - 1], spread = 0.3 + Math.min(L, 5) * 0.1 + (sup ? 0.3 : 0);
-    for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * spread; G.bullets.push({ x: s.x, y: s.y - 6, vx: Math.sin(a) * 230, vy: -Math.cos(a) * 230, dmg: 1, spr: 'fishY' }); }
+    for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) - 0.5) * spread : 0; G.bullets.push({ x: s.x, y: s.y - 6, vx: Math.sin(a) * 230, vy: -Math.cos(a) * 230, dmg: 1, spr: 'fishY' }); }
   }
   SFX.shoot();
 }
@@ -1836,7 +1837,7 @@ function enemyFire(dt) {
 function updateBullets(dt) {
   for (const bl of G.bullets) {
     bl.x += bl.vx * dt; bl.y += bl.vy * dt;
-    if (bl.y < -8 || bl.x < -8 || bl.x > BW + 8) { bl.dead = true; continue; }
+    if (!(bl.y >= -8 && bl.x >= -8 && bl.x <= BW + 8)) { bl.dead = true; continue; }
     for (const c of G.cats) { if (c.dead || c.y < -4) continue; if (Math.abs(c.x - bl.x) < (c.big ? 14 : 7) && Math.abs(c.y - bl.y) < (c.big ? 14 : 7)) { damageCat(c, bl.dmg); bl.dead = true; break; } }
     if (bl.dead) continue;
     for (const rk of G.rocks) if (Math.hypot(rk.x - bl.x, rk.y - bl.y) < rk.rad + 1) { rk.hp -= bl.dmg; bl.dead = true; part('px', bl.x, bl.y, rand(-30, 30), rand(-30, 10), 0.25, rk.col); break; }
