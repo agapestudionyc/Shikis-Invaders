@@ -303,7 +303,7 @@ function config(d) {
   const pool = ['formation', 'swoop', 'bounce', 'ring', 'meteor'], o = (s + w) % 5, pk = i => pool[(o + i) % 5];
   const x3 = w <= 4, ph = (i, j, k) => x3 ? [pk(i), pk(j), pk(k)] : [pk(i), pk(j)];   // early worlds: smaller waves, so 3 per phase
   const phases = s === 5
-    ? [ph(0, 1, 2), ph(2, 3, 4), ph(4, 1, 0), ['elite'], ['boss']]
+    ? [[pk(0), pk(1), pk(2)], [pk(2), pk(3), pk(4)], [pk(4), pk(1), pk(0)], ['elite'], ['boss']]
     : [ph(0, 1, 2), ph(2, 3, 4), ph(4, 0, 1), ph(1, 2, 3), ['elite']];
   return {
     d, w, s, world: W0, boss: s === 5, phases,
@@ -321,7 +321,7 @@ function config(d) {
     armor: d >= 4 ? Math.min(0.4, 0.08 + d * 0.008) : 0,
     dive: d >= 6 ? Math.max(1.6, 6 - d * 0.09) : 0,
     speed: 9 + d * 0.5,
-    bossHp: 450 + w * 75 + (W0.candy ? -250 : 0),
+    bossHp: (8 + Math.floor(w / 3)) * (55 + w * 2),
   };
 }
 
@@ -760,9 +760,66 @@ function waveElite() {
 function spawnBoss() {
   const C = G.C, Wd = C.world;
   G.boss = { name: Wd.boss, type: Wd.btype, x: BW / 2, y: -60, ty: 52, hp: C.bossHp, maxhp: C.bossHp, t: 0, atkT: 2.5, pat: 0, flash: 0, throwT: 0,
-    phase: 1, mut: Wd.mut, entering: true, final: !!Wd.candy, transformT: 0 };
+    phase: 1, mut: Wd.mut, entering: true, final: !!Wd.candy, transformT: 0, cycle: 0, exposeT: 0, stunT: 0, chunks: 8 + Math.floor(C.w / 3), chk: 0, pods: [] };
+  G.boss.chk = 1 - 1 / G.boss.chunks;
+  raiseShield(G.boss, true);
   if (Wd.candy) { G.banner = { t: 3, big: 'PRINCESS MOCHI', small: 'THE CUTEST KITTY EVER' }; setTimeout(() => SFX.cuteMeow(), 900); }
   else SFX.boss();
+}
+/* boss shield: 3 pods (left, center, right) must be popped to expose the core */
+const POD_OFF = [[-40, 16], [0, 40], [40, 16]];
+function podPos(B, i) {
+  if (B.final && B.phase === 2) { const a = B.t * 1.6 + i * TAU / 3; return [B.x + Math.cos(a) * 34, B.y + 10 + Math.sin(a) * 22]; }
+  return [B.x + POD_OFF[i][0], B.y + POD_OFF[i][1] + Math.sin(B.t * 3 + i) * 2];
+}
+function raiseShield(B, first) {
+  const C = G.C, hp = Math.round((10 + C.d * 0.3) * (1 + Math.min(B.cycle, 6) * 0.05));
+  B.pods = [0, 1, 2].map(i => ({ i, hp, max: hp, dead: false, rev: 0, flash: 0, fireT: rand(2, 4) }));
+  B.exposeT = 0;
+  if (!first) { B.cycle++; G.banner = { t: 1.2, big: 'SHIELD UP', small: '' }; SFX.bonk(); }
+}
+function podLocked(B, pd) { return G.C.w >= 5 && pd.i === 1 && !(B.pods[0].dead && B.pods[2].dead); }
+function hurtPod(B, pd, dmg) {
+  if (pd.dead) return;
+  if (podLocked(B, pd)) { pd.flash = 0.03; return; }
+  pd.hp -= dmg; pd.flash = 0.06;
+  if (pd.hp <= 0) {
+    pd.dead = true; pd.rev = G.C.w >= 6 ? 10 : 12;
+    const [x, y] = podPos(B, pd.i);
+    for (let k = 0; k < 16; k++) part('px', x, y, Math.cos(k) * 60, Math.sin(k) * 60, 0.5, B.final ? '#ff9ec4' : '#9fe8ff', 2);
+    SFX.boom(); addScore(100 * G.C.w, x, y);
+    if (B.pods.every(q => q.dead)) {
+      B.exposeT = 9; B.stunT = 1.6; G.shake = 0.5;
+      G.banner = { t: 1.4, big: 'SHIELD DOWN!', small: 'HIT THE CORE' }; SFX.power();
+    } else if (G.C.w >= 5 && pd.i !== 1 && B.pods[0].dead && B.pods[2].dead) floatText(B.x, B.y + 34, 'CENTER OPEN!', '#7dff9a');
+  }
+}
+/* bullet at (x,y): returns true if it hit the boss or a pod */
+function bossHitTest(x, y, dmg) {
+  const B = G.boss; if (!B || B.entering) return false;
+  if (!B.exposeT) for (const pd of B.pods) { if (pd.dead) continue; const [px, py] = podPos(B, pd.i); if (Math.abs(px - x) < 10 && Math.abs(py - y) < 10) { hurtPod(B, pd, dmg); part('px', x, y, rand(-30, 30), rand(-40, 0), 0.25, podLocked(B, pd) ? '#8a8aa0' : '#9fe8ff'); return true; } }
+  const dx = (x - B.x) / 28, dy = (y - B.y) / 24;
+  if (dx * dx + dy * dy < 1) {
+    if (B.exposeT > 0) { hurtBoss(dmg); part('px', x, y, rand(-30, 30), rand(-40, 0), 0.25, CAT_TYPES[B.type].o); }
+    else part('px', x, y, rand(-50, 50), rand(10, 40), 0.3, '#ffffff');
+    return true;
+  }
+  return false;
+}
+function updatePods(B, dt) {
+  if (B.exposeT > 0) {
+    B.exposeT -= dt;
+    if (B.exposeT <= 0) { B.exposeT = 0; raiseShield(B); }
+    return;
+  }
+  for (const pd of B.pods) {
+    pd.flash -= dt;
+    if (pd.dead) {
+      if (G.C.w >= 3) { pd.rev -= dt; if (pd.rev <= 0) { pd.dead = false; pd.hp = pd.max; const [x, y] = podPos(B, pd.i); floatText(x, y - 8, 'REVIVED', '#ff9ec4'); SFX.bonk(); } }
+      continue;
+    }
+    if (G.C.w >= 7 && G.ship.alive && !B.stunT) { pd.fireT -= dt * timeScale(); if (pd.fireT <= 0) { pd.fireT = rand(2.2, 3.6); const [x, y] = podPos(B, pd.i), s = G.ship, dd = Math.hypot(s.x - x, s.y - y) || 1, sp = G.C.shotSp * 0.9; shot('fur', x, y + 4, (s.x - x) / dd * sp, (s.y - y) / dd * sp); } }
+  }
 }
 function bossAttack(B) {
   const C = G.C, rage = 1 - B.hp / B.maxhp, sp = Math.min(C.shotSp + 10, 110) * (B.phase === 2 ? 1.15 : 1);
@@ -781,7 +838,7 @@ function bossAttack(B) {
   B.atkT = Math.max(0.7, 2.0 - rage * 0.8 - C.d * 0.008 - (B.phase === 2 ? 0.3 : 0));
 }
 function bossTransform(B) {
-  B.phase = 2; B.transformT = 2.2; B.mut = B.final ? 3 : Math.min(3, B.mut + 1);
+  B.phase = 2; B.transformT = 2.2; raiseShield(B); B.mut = B.final ? 3 : Math.min(3, B.mut + 1);
   G.shots.length = 0; G.flash = 0.6; G.shake = 1.2;
   if (B.final) { G.banner = { t: 2.6, big: 'SOMETHING IS WRONG', small: 'SO VERY WRONG' }; G.psy = 0.01; SFX.roar(); Music.start('crazy'); }
   else { G.banner = { t: 1.6, big: "IT'S ANGRY!", small: '' }; SFX.growl(); }
@@ -792,18 +849,26 @@ function updateBoss(dt) {
   B.t += dt; B.flash -= dt; B.throwT -= dt;
   if (B.entering) { B.y += (B.ty - B.y) * Math.min(1, dt * 1.4); if (Math.abs(B.y - B.ty) < 1) B.entering = false; return; }
   if (B.transformT > 0) { B.transformT -= dt; B.x += (BW / 2 - B.x) * dt * 2; return; }
+  updatePods(B, dt);
+  if (B.stunT > 0) { B.stunT -= dt; B.y = B.ty + Math.sin(B.t * 9) * 2; return; }
   const rage = 1 - B.hp / B.maxhp;
-  const spd = (0.5 + rage * 0.5) * (B.phase === 2 ? 1.4 : 1);
+  const spd = (0.5 + rage * 0.5) * (B.phase === 2 ? 1.4 : 1) * (B.exposeT > 0 ? 0.5 : 0.75);
   B.x = BW / 2 + Math.sin(B.t * spd) * 72;
   B.y = B.ty + Math.sin(B.t * 1.3) * 8 + (B.final && B.phase === 2 ? Math.sin(B.t * 3.1) * 10 : 0);
   if (!G.ship.alive) return;
   B.atkT -= dt * timeScale(); if (B.atkT <= 0) bossAttack(B);
-  if (B.phase === 1 && B.hp < B.maxhp * (B.final ? 0.6 : 0.5)) bossTransform(B);
+  if (B.phase === 1 && B.hp <= B.maxhp * 0.5) bossTransform(B);
   if (B.final && B.phase === 2 && rand() < dt * 0.4) SFX.growl();
 }
 function hurtBoss(dmg) {
   const B = G.boss; if (!B || B.entering || B.transformT > 0) return;
+  if (!B.exposeT) return;
   B.hp -= dmg; B.flash = 0.06;
+  if (B.chk > 0 && B.hp <= B.maxhp * B.chk) {
+    B.hp = B.maxhp * B.chk; B.chk = Math.max(0, B.chk - 1 / B.chunks); if (B.chk < 0.01) B.chk = 0;
+    if (!(B.phase === 1 && B.hp <= B.maxhp * 0.5)) raiseShield(B);   // at 50% the transform raises it
+    G.shake = 0.6; SFX.growl(); return;
+  }
   if (B.hp <= 0) {
     addScore(1000 * G.C.w, B.x, B.y);
     for (let i = 0; i < 70; i++) part('px', B.x + rand(-28, 28), B.y + rand(-24, 24), rand(-120, 120), rand(-140, 60), rand(0.6, 1.4), CAT_TYPES[B.type].o, 2);
@@ -881,7 +946,7 @@ function useItem(k) {
     G.score += G.shots.length * 5; G.shots.length = 0;
     for (const c of G.cats) if (c.y > -5) damageCat(c, 6 + G.C.hp * 2);
     for (const rk of G.rocks) rk.hp -= 20;
-    hurtBoss(40);
+    if (G.boss) { for (const pd of G.boss.pods) hurtPod(G.boss, pd, 15); hurtBoss(40); }
   } else { G.eff[k] = { shield: 6, nap: 6, magnet: 12 }[k]; SFX.power(); floatText(s.x, s.y - 14, { shield: 'BUBBLE!', nap: 'NAP TIME!', magnet: 'MAGNET!' }[k], '#b8ffcf'); }
   renderPanel();
 }
@@ -950,7 +1015,13 @@ function updateShip(dt) {
     G.beam = { x: s.x, y: s.y - 7, w };
     for (const c of G.cats) if (!c.dead && c.y > -6 && c.y < s.y && Math.abs(c.x - s.x) < 6 + w / 2) { c.acc = (c.acc || 0) + dps * dt; if (c.acc >= 1) { const d = Math.floor(c.acc); c.acc -= d; damageCat(c, d); } }
     for (const rk of G.rocks) if (rk.y < s.y && Math.abs(rk.x - s.x) < rk.rad + w / 2) { rk.acc = (rk.acc || 0) + dps * dt; if (rk.acc >= 1) { rk.hp -= Math.floor(rk.acc); rk.acc %= 1; } }
-    const B = G.boss; if (B && Math.abs(B.x - s.x) < 26 + w / 2) { B.acc = (B.acc || 0) + dps * dt; if (B.acc >= 1) { const d = Math.floor(B.acc); B.acc -= d; hurtBoss(d); } }
+    const B = G.boss;
+    if (B && !B.entering) {
+      let tgt = null;
+      if (!B.exposeT) { let by = -1; for (const pd of B.pods) { if (pd.dead) continue; const [px, py] = podPos(B, pd.i); if (Math.abs(px - s.x) < 7 + w / 2 && py < s.y && py > by) { by = py; tgt = pd; } } }
+      const hitCore = !tgt && Math.abs(B.x - s.x) < 26 + w / 2;
+      if (tgt || hitCore) { B.acc = (B.acc || 0) + dps * dt; if (B.acc >= 1) { const d = Math.floor(B.acc); B.acc -= d; if (tgt) hurtPod(B, tgt, d); else if (B.exposeT) hurtBoss(d); } }
+    }
     if (G.roomba && Math.abs(G.roomba.x - s.x) < 10) hitRoomba();
     s.fireT -= dt; if (s.fireT <= 0) { s.fireT = 0.09; SFX.laser(); }
     return;
@@ -1105,7 +1176,7 @@ function updateBullets(dt) {
     for (const rk of G.rocks) if (Math.hypot(rk.x - bl.x, rk.y - bl.y) < rk.rad + 1) { rk.hp -= bl.dmg; bl.dead = true; part('px', bl.x, bl.y, rand(-30, 30), rand(-30, 10), 0.25, rk.col); break; }
     if (bl.dead) continue;
     const B = G.boss;
-    if (B && !B.entering) { const dx = (bl.x - B.x) / 28, dy = (bl.y - B.y) / 24; if (dx * dx + dy * dy < 1) { bl.dead = true; hurtBoss(bl.dmg); part('px', bl.x, bl.y, rand(-30, 30), rand(-40, 0), 0.25, CAT_TYPES[B.type].o); continue; } }
+    if (B && !B.entering && bossHitTest(bl.x, bl.y, bl.dmg)) { bl.dead = true; continue; }
     if (G.roomba && Math.abs(bl.x - G.roomba.x) < 9 && Math.abs(bl.y - G.roomba.y) < 7) { bl.dead = true; hitRoomba(); continue; }
     for (const sh of G.shots) { if (sh.dead || sh.kind === 'acid') continue; if (Math.abs(sh.x - bl.x) < sh.r + 1.5 && Math.abs(sh.y - bl.y) < sh.r + 2) { sh.dead = true; bl.dead = true; G.score += 2; part('px', sh.x, sh.y, 0, -10, 0.3, sh.kind === 'poop' ? '#8a5230' : sh.col); SFX.pop(); break; } }
   }
@@ -1247,6 +1318,7 @@ function drawGame() {
     b.fillStyle = K; b.fillRect(30, 4, BW - 60, 6);
     b.fillStyle = B.phase === 2 ? (Math.floor(clock * 8) % 2 ? '#ff2a2a' : '#ff4f97') : '#ff4f97';
     b.fillRect(31, 5, Math.round((BW - 62) * pct), 4);
+    b.fillStyle = K; for (let k = 1; k < B.chunks; k++) b.fillRect(31 + Math.round((BW - 62) * k / B.chunks), 5, 1, 4);
     text(B.final && B.phase === 2 ? 'MOCHI ?!' : B.name, BW / 2, 12, '#ffe9a8', 1, 'center');
   }
   if (!g.boss && !g.bossDone) {
@@ -1283,6 +1355,26 @@ function drawBoss(B) {
   blitC(spr, B.x, B.y + 6, sc * squash, sc / squash);
   if (B.final && B.phase === 1) { blitC(SPR.bow, B.x + 18, B.y - 22, 3, 3); if (Math.floor(clock * 3) % 2) { b.fillStyle = '#ffffff'; b.fillRect(B.x - 30, B.y - 16, 2, 2); b.fillRect(B.x + 28, B.y + 4, 2, 2); } }
   else blitC(SPR.crown, B.x, B.y - 25, 3, 3);
+  if (!B.entering) {
+    if (!B.exposeT) {
+      const sc2 = B.final ? '#ff9ec4' : '#9fe8ff';
+      for (let a = 0; a < 60; a++) { if ((a + Math.floor(clock * 10)) % 3 === 0) continue; b.fillStyle = sc2; b.fillRect(Math.round(B.x + Math.cos(a / 60 * TAU) * 31), Math.round(B.y + 2 + Math.sin(a / 60 * TAU) * 27), 1, 1); }
+      for (const pd of B.pods) {
+        const [px, py] = podPos(B, pd.i);
+        if (pd.dead) { if (G.C.w >= 3 && pd.rev < 1.5 && Math.floor(clock * 10) % 2) { b.fillStyle = '#ff9ec4'; b.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); } continue; }
+        const lock = podLocked(B, pd), white = pd.flash > 0 && Math.floor(clock * 30) % 2 === 0;
+        const c1 = white ? '#ffffff' : lock ? '#6a6a88' : B.final ? '#ff6fb0' : '#38c8ff', c2 = lock ? '#a0a0c0' : B.final ? '#ffd0e6' : '#c8f4ff';
+        const X = Math.round(px), Y = Math.round(py);
+        const pulse = Math.floor(clock * 6 + pd.i) % 2;
+        b.fillStyle = K; b.fillRect(X - 7, Y - 5, 14, 10); b.fillRect(X - 5, Y - 7, 10, 14); b.fillRect(X - 6, Y - 6, 12, 12);
+        b.fillStyle = c1; b.fillRect(X - 6, Y - 4, 12, 8); b.fillRect(X - 4, Y - 6, 8, 12); b.fillRect(X - 5, Y - 5, 10, 10);
+        b.fillStyle = c2; b.fillRect(X - 3, Y - 4, 3, 2); b.fillRect(X - 4, Y - 2, 2, 2);
+        if (lock) { b.fillStyle = K; b.fillRect(X - 2, Y - 1, 5, 4); b.fillRect(X - 1, Y - 3, 3, 2); b.fillStyle = '#ffd84a'; b.fillRect(X - 1, Y, 3, 2); }
+        else { b.fillStyle = pulse ? '#ffffff' : c2; b.fillRect(X - 1, Y - 1, 3, 3); const pc = clamp(pd.hp / pd.max, 0, 1); b.fillStyle = K; b.fillRect(X - 7, Y + 8, 14, 3); b.fillStyle = '#7dff9a'; b.fillRect(X - 6, Y + 9, Math.round(12 * pc), 1); }
+      }
+    } else { if (Math.floor(clock * 4) % 2) text('HIT THE CORE!', B.x, B.y + 32, '#7dff9a', 1, 'center'); const w2 = Math.round(30 * B.exposeT / 9); b.fillStyle = K; b.fillRect(B.x - 16, B.y + 40, 32, 3); b.fillStyle = '#7dff9a'; b.fillRect(B.x - 15, B.y + 41, w2, 1); }
+    if (B.stunT > 0) for (let k = 0; k < 3; k++) { const a = clock * 5 + k * TAU / 3; blitC(SPR.heartS || SPR.heart, B.x + Math.cos(a) * 16, B.y - 24 + Math.sin(a) * 4); }
+  }
   if (B.final && B.phase === 2) {
     for (const [ex, ey] of [[-10, -16], [10, -16], [0, -20], [-18, -8], [18, -8]]) { const yy = B.y + ey + Math.round(Math.sin(clock * 8 + ex)); b.fillStyle = '#ff2a2a'; b.fillRect(B.x + ex - 1, yy, 3, 3); b.fillStyle = K; b.fillRect(B.x + ex, yy + 1, 1, 1); }
     if (Math.floor(clock * 8) % 3 === 0) { b.fillStyle = '#7dff5a'; b.fillRect(B.x - 4 + irand(-6, 6), B.y + 26, 2, irand(3, 8)); }
