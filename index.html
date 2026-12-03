@@ -244,8 +244,8 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
     <button class="chip" id="musicBtn2">MUSIC</button>
   </div>
   <button class="btn alt" id="restartBtn">RESTART STAGE (-1 HEART)</button>
-  <button class="btn alt" id="quitBtn">QUIT TO MENU</button>
-  <p class="sm">Quitting keeps your hearts.</p>
+  <button class="btn alt" id="quitBtn">QUIT TO MENU (-1 HEART)</button>
+  <p class="sm">Restarting or quitting costs 1 pink heart.</p>
 </div></div>
 
 <div id="results" class="overlay"><div class="card">
@@ -1736,7 +1736,7 @@ $('dailyBtn').addEventListener('click', () => {
 });
 $('pauseBtn').addEventListener('click', () => state === 'play' ? pauseGame() : state === 'paused' ? resumeGame() : 0);
 $('resumeBtn').addEventListener('click', resumeGame);
-$('quitBtn').addEventListener('click', goMenu);
+$('quitBtn').addEventListener('click', () => { if (G && !G.done) { syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now(); save.hearts = Math.max(0, save.hearts - 1); persist(); } goMenu(); });
 $('restartBtn').addEventListener('click', () => {
   const d = G.d; Music.stop();
   syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now();
