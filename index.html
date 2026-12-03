@@ -289,7 +289,7 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
   </div>
   <button class="btn alt" id="restartBtn">RESTART STAGE (-1 HEART)</button>
   <button class="btn alt" id="quitBtn">QUIT TO MENU (-1 HEART)</button>
-  <p class="sm">Restarting or quitting costs 1 pink heart.</p>
+  <p class="sm">Restarting, quitting or closing the game<br>mid-stage costs 1 pink heart.</p>
 </div></div>
 
 <div id="results" class="overlay"><div class="card">
@@ -876,6 +876,7 @@ function startStage(d) {
     fireT: 2.2, diveT: C.dive, combo: 0, comboT: 0,
     eff: { shield: 0, nap: 0, magnet: 0 }, tip: null, tipQ: [], tipScan: 1, tipGap: 2.6, psy: 0, glitchT: rand(3, 6), glitch: 0, deadT: 0, done: false,
   };
+  save.inStage = d; persist();
   buildBg(C.w - 1);
   tip('move');
   state = 'play';
@@ -1116,7 +1117,7 @@ function hurtPlayer() {
   if (G.lives <= 0) {
     s.alive = false; G.deadT = 1.8; SFX.over(); Music.stop();
     syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now();
-    save.hearts = Math.max(0, save.hearts - 1); persist();
+    save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist();
   }
   else { s.inv = 2.4; floatText(s.x, s.y - 14, G.lives === 1 ? 'LAST LIFE!' : 'OUCH!', '#7fe6ff'); }
   renderPanel();
@@ -1420,7 +1421,7 @@ function updateParts(dt) {
   G.parts = G.parts.filter(p => p.life > 0);
 }
 function stageClear() {
-  const g = G; g.done = true;
+  const g = G; g.done = true; save.inStage = 0;
   for (const sh of g.shots) { part('px', sh.x, sh.y, 0, -20, 0.5, '#ffe9a8'); g.score += 10; }
   g.shots.length = 0;
   const st = g.heartsLost === 0 ? 3 : g.heartsLost === 1 ? 2 : 1;
@@ -1687,7 +1688,7 @@ function refreshMenu() {
   for (const id of ['soundBtn', 'soundBtn2']) $(id).classList.toggle('off', save.muted);
   for (const id of ['musicBtn', 'musicBtn2']) $(id).classList.toggle('off', !save.music);
 }
-function goMenu() { state = 'menu'; G = null; Music.stop(); initAttract(); buildBg(0); refreshMenu(); showOverlay('menu'); renderPanel(); }
+function goMenu() { if (save.inStage) { save.inStage = 0; persist(); } state = 'menu'; G = null; Music.stop(); initAttract(); buildBg(0); refreshMenu(); showOverlay('menu'); renderPanel(); }
 function starStr(n) { return '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`; }
 let mapWorld = 0;
 function showMap(w) {
@@ -1726,11 +1727,12 @@ function showResults(st, bonus, newBest) {
   renderPanel();
 }
 function showOut() { state = 'out'; Music.stop(); showOverlay('out'); updateOut(); }
+let leftNotice = false;
 function updateOut() {
   syncHearts();
   const died = G && !G.ship.alive;
-  $('outTitle').textContent = died ? 'GAME OVER' : 'OUT OF HEARTS';
-  $('outSub').innerHTML = died ? `You lost all 3 lives.<br>That cost 1 pink heart.` : 'The kittens got you.<br>Even heroes need a cat nap.';
+  $('outTitle').textContent = leftNotice ? 'YOU LEFT MID-STAGE' : died ? 'GAME OVER' : 'OUT OF HEARTS';
+  $('outSub').innerHTML = leftNotice ? 'Closing the game during a stage<br>costs 1 pink heart.' : died ? `You lost all 3 lives.<br>That cost 1 pink heart.` : 'The kittens got you.<br>Even heroes need a cat nap.';
   $('outTimer').textContent = save.hearts > 0 ? `${save.hearts} HEART${save.hearts > 1 ? 'S' : ''} READY!` : `NEXT HEART IN ${fmt(msToNext())}`;
   $('outRetry').disabled = save.hearts <= 0;
 }
@@ -1803,8 +1805,8 @@ $('eraseBtn').addEventListener('click', () => {
 });
 $('nextBtn').addEventListener('click', () => { unlockAudio(); startStage(G.d + 1); });
 $('resMapBtn').addEventListener('click', () => showMap(worldOf(G.d)));
-$('outRetry').addEventListener('click', () => { unlockAudio(); startStage(G ? G.d : save.unlocked); });
-$('outMenu').addEventListener('click', goMenu);
+$('outRetry').addEventListener('click', () => { leftNotice = false; unlockAudio(); startStage(G ? G.d : save.unlocked); });
+$('outMenu').addEventListener('click', () => { leftNotice = false; goMenu(); });
 $('endBtn').addEventListener('click', goMenu);
 function tgl(k) { save[k] = !save[k]; persist(); vol(); refreshMenu(); unlockAudio(); }
 $('soundBtn').addEventListener('click', () => tgl('muted')); $('soundBtn2').addEventListener('click', () => tgl('muted'));
@@ -1870,6 +1872,12 @@ $('lClose').addEventListener('click', () => { $('letter').classList.remove('show
 $('endLetter').addEventListener('click', openLetter);
 $('letterBtn').addEventListener('click', openLetter);
 if (/[?&]letter/.test(location.search)) setTimeout(openLetter, 300);
+/* closed the app in the middle of a stage? that costs a heart */
+if (save.inStage) {
+  syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now();
+  save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist();
+  leftNotice = true; G = null; showOut();
+}
 window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist };
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
