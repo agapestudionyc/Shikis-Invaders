@@ -32,6 +32,10 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .pbtn:active{box-shadow:inset 3px 3px 0 #1a0f40}
 #score{font-size:12px;color:var(--cream);flex:1;text-align:right}
 #stageLbl{font-size:8px;color:var(--lav)}
+#lives{display:flex;gap:3px}
+#lives img{width:22px;height:22px}
+#lives img.empty{opacity:.22;filter:grayscale(1)}
+#livesLbl{font-size:7px;color:#7fe6ff;margin-left:auto}
 #hearts{display:flex;gap:3px}
 #hearts img{width:22px;height:22px}
 #hearts img.empty{opacity:.22;filter:grayscale(1)}
@@ -138,6 +142,7 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
     <div id="stageLbl"></div>
     <div id="score">000000</div>
   </div>
+  <div class="prow"><div id="lives"></div><div id="livesLbl">LIVES</div></div>
   <div class="prow"><div id="hearts"></div><div id="heartTimer"></div></div>
   <div class="prow" id="weap"></div>
   <div id="meterWrap"><span>KIBBLE</span><div id="meter"><div id="meterFill"></div></div><span id="meterN">0/25</span></div>
@@ -253,12 +258,12 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
 </div></div>
 
 <div id="out" class="overlay"><div class="card">
-  <h2>OUT OF HEARTS</h2>
-  <p class="sm">The kittens got you.<br>Even heroes need a cat nap.</p>
+  <h2 id="outTitle">OUT OF HEARTS</h2>
+  <p class="sm" id="outSub">The kittens got you.<br>Even heroes need a cat nap.</p>
   <p class="big" id="outTimer"></p>
   <button class="btn" id="outRetry" disabled>TRY AGAIN</button>
   <button class="btn alt" id="outMenu">MENU</button>
-  <p class="sm">A new heart every 20 minutes · max 3<br>Come back for your daily treat!</p>
+  <p class="sm">A new heart every 15 minutes · max 3<br>Come back for your daily treat!</p>
 </div></div>
 
 <div id="ending" class="overlay"><div class="card">
@@ -283,7 +288,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const MAXH = 3, REGEN = 20 * 60 * 1000, KIBBLE_PER_BOMB = 25;
+const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
 const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
@@ -486,6 +491,7 @@ function buildSprites() {
   SPR.acid = mk(['...D...', '..DaD..', '..DAD..', '.DaAaD.', 'DaAWAaD', 'DaAAAaD', 'DaaAaaD', '.DaaaD.', '..DDD..'], PA);
   SPR.kibble = mk(['.b.', 'bBb', '.b.'], P);
   SPR.heart = mk(['.kk.kk.', 'kPPkPPk', 'kPWPPPk', 'kPPPPPk', '.kPPPk.', '..kPk..', '...k...'], P);
+  SPR.life = mk(['.kk.kk.', 'kCCkCCk', 'kCWCCCk', 'kCCCCCk', '.kCCCk.', '..kCk..', '...k...'], { k: K, C: '#38d6ff', W: '#ffffff' });
   SPR.heartS = mk(['.P.P.', 'PPPPP', '.PPP.', '..P..'], P);
   SPR.crown = mk(['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yryyryyry', 'yyyyyyyyy'], P);
   SPR.bow = mk(['BB.BB', 'BBkBB', 'BB.BB'], { B: '#ff3d8f', k: K });
@@ -747,7 +753,7 @@ const TIPS = {
   gift: ['CATCH THE GIFT!', 'SAME COLOR: WEAPON LEVEL UP'],
   kibble: ['COLLECT KIBBLE', '25 KIBBLE: +1 BOMB'],
   items: ['TAP A BUTTON ON THE SIDE', 'TO USE A POWER-UP'],
-  hurt: ['OUCH! HEARTS REFILL', '1 EVERY 20 MINUTES'],
+  hurt: ['YOU HAVE 3 LIVES PER STAGE', 'LOSE ALL 3: -1 PINK HEART'],
   helmet: ['HELMET CAT!', 'HIT IT TWICE'],
   bubble: ['BUBBLE CAT!', 'POP THE BUBBLE FIRST'],
   dodge: ['FAST CAT!', 'IT DODGES YOUR SHOTS'],
@@ -813,7 +819,7 @@ function startStage(d) {
   if (save.hearts <= 0) { showOut(); return; }
   const C = config(d);
   G = {
-    d, C, score: 0, time: 0, shake: 0, flash: 0, heartsLost: 0,
+    d, C, score: 0, time: 0, shake: 0, flash: 0, heartsLost: 0, lives: 3,
     ship: { x: BW / 2, y: BH - 26, tx: BW / 2, ty: BH - 26, inv: 2, alive: true, fireT: 0.4 },
     bullets: [], cats: [], rocks: [], shots: [], drops: [], parts: [], timers: [], puddles: [],
     form: null, ring: null, boss: null, roomba: null, roombaT: rand(14, 22), pendingRocks: 0,
@@ -1052,16 +1058,18 @@ function damageCat(c, dmg) {
 function hurtPlayer() {
   const s = G.ship;
   if (!s.alive || s.inv > 0 || G.eff.shield > 0) return;
-  if (save.hearts >= MAXH) save.heartT = Date.now();
-  save.hearts--;
-  G.heartsLost++; tip('hurt');
+  G.lives--; G.heartsLost++; tip('hurt');
   save.wlvl = Math.max(1, save.wlvl - 1);
   if (save.weapon === 'laser') { save.weapon = 'fish'; floatText(G.ship.x, G.ship.y - 16, 'LASER LOST!', '#ff3d6e'); }
   persist();
   G.shake = 0.5; G.flash = 0.25; SFX.hurt();
   for (let i = 0; i < 30; i++) part('px', s.x, s.y, rand(-110, 110), rand(-110, 70), rand(0.4, 0.9), rand() < 0.5 ? '#ff4f97' : '#ffe6f1');
-  if (save.hearts <= 0) { s.alive = false; G.deadT = 1.8; SFX.over(); Music.stop(); }
-  else { s.inv = 2.4; floatText(s.x, s.y - 14, save.hearts === 1 ? 'LAST HEART!' : 'OUCH!', '#ff9ec4'); }
+  if (G.lives <= 0) {
+    s.alive = false; G.deadT = 1.8; SFX.over(); Music.stop();
+    syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now();
+    save.hearts = Math.max(0, save.hearts - 1); persist();
+  }
+  else { s.inv = 2.4; floatText(s.x, s.y - 14, G.lives === 1 ? 'LAST LIFE!' : 'OUCH!', '#7fe6ff'); }
   renderPanel();
 }
 function useItem(k) {
@@ -1097,7 +1105,7 @@ function collect(dr) {
     if (save.wlvl < 5) { save.wlvl++; floatText(s.x, s.y - 16, 'TUNA! LV' + save.wlvl, '#ffe9a8'); } else { G.score += 300; floatText(s.x, s.y - 16, '+300'); }
     SFX.power();
   } else if (dr.kind === 'heart') {
-    save.hearts = Math.min(MAXH, save.hearts + 1); floatText(s.x, s.y - 16, '+1 HEART!', '#ff9ec4'); SFX.power();
+    G.lives = Math.min(3, G.lives + 1); floatText(s.x, s.y - 16, '+1 LIFE!', '#7fe6ff'); SFX.power();
   } else if (dr.kind === 'item') {
     const k = dr.item; save[k] = Math.min(5, (save[k] || 0) + 1);
     floatText(s.x, s.y - 16, { bomb: '+BOMB', shield: '+BUBBLE', nap: '+NAP', magnet: '+MAGNET' }[k], '#b8ffcf'); SFX.pick();
@@ -1279,7 +1287,7 @@ function hitRoomba() {
   const ro = G.roomba; if (!ro) return;
   addScore(300, ro.x, ro.y + 8); floatText(ro.x, ro.y + 18, 'ROOMBA RIDER!', '#7fd4ff');
   part('catup', ro.x, ro.y - 4, 0, -30, 0.7, 'ginger', 1);
-  if (save.hearts < MAXH && rand() < 0.35) dropItem('heart', ro.x, ro.y);
+  if (G.lives < 3 && rand() < 0.35) dropItem('heart', ro.x, ro.y);
   else dropItem(rand() < 0.5 ? 'gift' : 'item', ro.x, ro.y, ['bomb', 'shield', 'nap', 'magnet'][irand(0, 3)]);
   SFX.meow(); G.roomba = null;
 }
@@ -1405,7 +1413,7 @@ function drawGame() {
     if (dr.kind === 'kibble') blitC(SPR.kibble, dr.x, dr.y);
     else if (dr.kind === 'gift') { blitC(SPR['gift_' + giftWeapon(dr)], dr.x, dr.y + bob); if (dr.lz && Math.floor(clock * 8) % 2) { b.fillStyle = '#ff7a9a'; const a = clock * 4; b.fillRect(Math.round(dr.x + Math.cos(a) * 8), Math.round(dr.y + bob + Math.sin(a) * 8), 1, 1); b.fillRect(Math.round(dr.x - Math.cos(a) * 8), Math.round(dr.y + bob - Math.sin(a) * 8), 1, 1); } }
     else if (dr.kind === 'tuna') blitC(SPR.tuna, dr.x, dr.y + bob);
-    else if (dr.kind === 'heart') blitC(SPR.heart, dr.x, dr.y + bob);
+    else if (dr.kind === 'heart') blitC(SPR.life, dr.x, dr.y + bob);
     else { if (Math.floor(dr.t * 8) % 2) { b.fillStyle = '#ffffff'; b.fillRect(dr.x - 6, dr.y - 6 + bob, 12, 12); } blitC(SPR['item_' + dr.item], dr.x, dr.y + bob); }
   }
   for (const rk of g.rocks) blitC(rockSprite(rk.rad, rk.col), rk.x, rk.y);
@@ -1562,7 +1570,7 @@ function drawAttract() {
    ===================================================================== */
 const iconUrl = {};
 function buildPanelStatic() {
-  for (const k of ['heart', 'item_bomb', 'item_shield', 'item_nap', 'item_magnet', 'weap_fish', 'weap_sardine', 'weap_laser']) iconUrl[k] = bigUrl(SPR[k]);
+  for (const k of ['heart', 'life', 'item_bomb', 'item_shield', 'item_nap', 'item_magnet', 'weap_fish', 'weap_sardine', 'weap_laser']) iconUrl[k] = bigUrl(SPR[k]);
   $('items').innerHTML = ['bomb', 'shield', 'nap', 'magnet'].map(k => `<button class="item" id="it_${k}" data-k="${k}"><img class="px" src="${iconUrl['item_' + k]}"><b></b></button>`).join('');
   for (const el of document.querySelectorAll('.item')) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useItem(el.dataset.k); });
 }
@@ -1570,6 +1578,9 @@ const lastItems = {};
 function renderPanel() {
   syncHearts();
   const hh = Array.from({ length: MAXH }, (_, i) => `<img class="px ${i < save.hearts ? '' : 'empty'}" src="${iconUrl.heart}">`).join('');
+  const lv = G ? G.lives : 3, lh = Array.from({ length: 3 }, (_, i) => `<img class="px ${i < lv ? '' : 'empty'}" src="${iconUrl.life}">`).join('');
+  if ($('lives').dataset.v !== String(lv)) { $('lives').innerHTML = lh; $('lives').dataset.v = String(lv); }
+  $('lives').parentNode.style.visibility = G ? 'visible' : 'hidden';
   if ($('hearts').dataset.v !== String(save.hearts)) { $('hearts').innerHTML = hh; $('hearts').dataset.v = String(save.hearts); }
   $('heartTimer').textContent = save.hearts < MAXH ? 'NEXT ' + fmt(msToNext()) : 'FULL';
   $('score').textContent = String(G ? G.score : 0).padStart(6, '0');
@@ -1647,6 +1658,9 @@ function showResults(st, bonus, newBest) {
 function showOut() { state = 'out'; Music.stop(); showOverlay('out'); updateOut(); }
 function updateOut() {
   syncHearts();
+  const died = G && !G.ship.alive;
+  $('outTitle').textContent = died ? 'GAME OVER' : 'OUT OF HEARTS';
+  $('outSub').innerHTML = died ? `You lost all 3 lives.<br>That cost 1 pink heart.` : 'The kittens got you.<br>Even heroes need a cat nap.';
   $('outTimer').textContent = save.hearts > 0 ? `${save.hearts} HEART${save.hearts > 1 ? 'S' : ''} READY!` : `NEXT HEART IN ${fmt(msToNext())}`;
   $('outRetry').disabled = save.hearts <= 0;
 }
