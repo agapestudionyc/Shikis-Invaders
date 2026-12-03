@@ -371,7 +371,7 @@ let DPR = 1, W = 0, H = 0, FWpx = 0, FHpx = 0, FXpx = 0, FYpx = 0, SA = { t: 0, 
 let state = 'menu', G = null, clock = 0;
 
 /* ---------------- save ---------------- */
-const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bomb: 1, shield: 0, nap: 0, magnet: 0,
+const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bomb: 0, shield: 0, nap: 0, magnet: 0,
   kibble: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
 const save = freshSave();
 try { Object.assign(save, JSON.parse(localStorage.getItem('shiki8') || '{}')); } catch (e) {}
@@ -380,7 +380,7 @@ if (!save.tips) save.tips = {};
 if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
 function persist() { try { localStorage.setItem('shiki8', JSON.stringify(save)); } catch (e) {} }
 /* two campaigns in one save: solo (hers) and co-op (TV). the inactive one lives in save.altCamp */
-const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins'];
+const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus'];
 let COOP = false;
 function swapCampaign(toCoop) {
   if (COOP === toCoop) return;
@@ -1313,6 +1313,10 @@ function startStage(d) {
   if (save.hearts <= 0) { showOut(); return; }
   const C = config(d);
   save.weapon = 'fish'; save.wlvl = 1;
+  // power-ups start fresh every stage (max 5 each). A daily-treat bonus is handed out here, once.
+  const bn = save.bonus || {};
+  for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(5, bn[k] || 0);
+  save.bonus = {};
   const n = COOP ? Math.max(1, players.length) : 1;
   coopScale(C, n);
   G = {
@@ -1625,8 +1629,10 @@ function collect(dr) {
   } else if (dr.kind === 'heart') {
     G.lives = Math.min(3, G.lives + 1); floatText(s.x, s.y - 16, '+1 LIFE!', '#7fe6ff'); SFX.power();
   } else if (dr.kind === 'item') {
-    const k = dr.item; save[k] = Math.min(5, (save[k] || 0) + 1);
-    floatText(s.x, s.y - 16, { bomb: '+BOMB', shield: '+BUBBLE', nap: '+NAP', magnet: '+MAGNET' }[k], '#b8ffcf'); SFX.pick();
+    const k = dr.item, full = (save[k] || 0) >= 5; save[k] = Math.min(5, (save[k] || 0) + 1);
+    if (full) { G.score += 100; floatText(s.x, s.y - 16, 'MAX 5! +100', '#ffe9a8'); }
+    else floatText(s.x, s.y - 16, { bomb: '+BOMB', shield: '+BUBBLE', nap: '+NAP', magnet: '+MAGNET' }[k], '#b8ffcf');
+    SFX.pick();
   }
   persist(); renderPanel();
 }
@@ -2157,7 +2163,7 @@ function refreshMenu() {
   const daily = save.lastDaily !== today();
   $('dailyBtn').style.display = daily ? '' : 'none';
   $('dailyBtn').classList.toggle('pulse', daily);
-  $('menuStats').textContent = `STARS ${totalStars()}/135 · BOMBS ${save.bomb || 0} · STREAK ${save.streak}`;
+  $('menuStats').textContent = `STARS ${totalStars()}/135 · STREAK ${save.streak}`;
   for (const id of ['soundBtn', 'soundBtn2']) $(id).classList.toggle('off', save.muted);
   for (const id of ['musicBtn', 'musicBtn2']) $(id).classList.toggle('off', !save.music);
 }
@@ -2261,11 +2267,12 @@ $('dailyBtn').addEventListener('click', () => {
   const y = new Date(Date.now() - 864e5).toDateString();
   save.streak = save.lastDaily === y ? save.streak + 1 : 1;
   save.lastDaily = today(); save.hearts = MAXH; save.heartT = Date.now();
-  save.bomb = Math.min(5, (save.bomb || 0) + 1);
+  save.bonus = save.bonus || {};
+  save.bonus.bomb = Math.min(5, (save.bonus.bomb || 0) + 1);
   const extra = save.streak % 3 === 0 ? ['shield', 'nap', 'magnet'][irand(0, 2)] : null;
-  if (extra) save[extra] = Math.min(5, save[extra] + 1);
+  if (extra) save.bonus[extra] = Math.min(5, (save.bonus[extra] || 0) + 1);
   persist(); SFX.power(); refreshMenu(); renderPanel();
-  toast(`DAILY TREAT! FULL HEARTS +1 BOMB${extra ? ' +' + extra.toUpperCase() : ''} · DAY ${save.streak}`);
+  toast(`DAILY TREAT! FULL HEARTS · NEXT STAGE: +1 BOMB${extra ? ' +' + extra.toUpperCase() : ''} · DAY ${save.streak}`);
 });
 $('pauseBtn').addEventListener('click', () => state === 'play' ? pauseGame() : state === 'paused' ? resumeGame() : 0);
 $('resumeBtn').addEventListener('click', resumeGame);
