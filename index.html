@@ -946,7 +946,7 @@ function part(kind, x, y, vx, vy, life, col, size = 1, txt) {
 }
 function floatText(x, y, t, col = '#ffe9a8') { part('text', x, y, 0, -22, 0.9, col, 1, t); }
 function addScore(p, x, y) { G.score += p; if (x !== undefined) floatText(x, y, '+' + p); }
-function dropItem(kind, x, y, item) { G.drops.push({ kind, x, y, vy: kind === 'kibble' ? 34 : 22, t: 0, item, vx: kind === 'kibble' ? rand(-12, 12) : 0 }); }
+function dropItem(kind, x, y, item) { G.drops.push({ lz: kind === 'gift' && G.d > 5 && rand() < 0.15, kind, x, y, vy: kind === 'kibble' ? 34 : 22, t: 0, item, vx: kind === 'kibble' ? rand(-12, 12) : 0 }); }
 function timeScale() { return G.eff.nap > 0 ? 0.4 : 1; }
 
 function killCat(c) {
@@ -981,6 +981,7 @@ function hurtPlayer() {
   save.hearts--;
   G.heartsLost++;
   save.wlvl = Math.max(1, save.wlvl - 1);
+  if (save.weapon === 'laser') { save.weapon = 'fish'; floatText(G.ship.x, G.ship.y - 16, 'LASER LOST!', '#ff3d6e'); }
   persist();
   G.shake = 0.5; G.flash = 0.25; SFX.hurt();
   for (let i = 0; i < 30; i++) part('px', s.x, s.y, rand(-110, 110), rand(-110, 70), rand(0.4, 0.9), rand() < 0.5 ? '#ff4f97' : '#ffe6f1');
@@ -1005,7 +1006,8 @@ function useItem(k) {
   renderPanel();
 }
 const WEAPONS = ['fish', 'sardine', 'laser'];
-const giftWeapon = dr => WEAPONS[Math.floor(dr.t / 1.8) % 3];
+// laser is rare: only some gifts (from world 2) carry it, and it shows for a short red flash in the cycle
+const giftWeapon = dr => { if (!dr.lz) return WEAPONS[Math.floor(dr.t / 1.8) % 2]; const m = dr.t % 4.4; return m < 1.8 ? 'fish' : m < 3.6 ? 'sardine' : 'laser'; };
 function collect(dr) {
   const s = G.ship;
   if (dr.kind === 'kibble') {
@@ -1065,7 +1067,7 @@ function updateShip(dt) {
   if (!s.alive || G.done) return;
   const L = save.wlvl;
   if (save.weapon === 'laser') {
-    const w = 1 + L, dps = 10 + L * 5;
+    const w = 1 + L, dps = 8 + L * 4;
     G.beam = { x: s.x, y: s.y - 7, w };
     for (const c of G.cats) if (!c.dead && c.y > -6 && c.y < s.y && Math.abs(c.x - s.x) < 6 + w / 2) { c.acc = (c.acc || 0) + dps * dt; if (c.acc >= 1) { const d = Math.floor(c.acc); c.acc -= d; damageCat(c, d); } }
     for (const rk of G.rocks) if (rk.y < s.y && Math.abs(rk.x - s.x) < rk.rad + w / 2) { rk.acc = (rk.acc || 0) + dps * dt; if (rk.acc >= 1) { rk.hp -= Math.floor(rk.acc); rk.acc %= 1; } }
@@ -1325,7 +1327,7 @@ function drawGame() {
   for (const dr of g.drops) {
     const bob = Math.round(Math.sin(dr.t * 6));
     if (dr.kind === 'kibble') blitC(SPR.kibble, dr.x, dr.y);
-    else if (dr.kind === 'gift') blitC(SPR['gift_' + giftWeapon(dr)], dr.x, dr.y + bob);
+    else if (dr.kind === 'gift') { blitC(SPR['gift_' + giftWeapon(dr)], dr.x, dr.y + bob); if (dr.lz && Math.floor(clock * 8) % 2) { b.fillStyle = '#ff7a9a'; const a = clock * 4; b.fillRect(Math.round(dr.x + Math.cos(a) * 8), Math.round(dr.y + bob + Math.sin(a) * 8), 1, 1); b.fillRect(Math.round(dr.x - Math.cos(a) * 8), Math.round(dr.y + bob - Math.sin(a) * 8), 1, 1); } }
     else if (dr.kind === 'tuna') blitC(SPR.tuna, dr.x, dr.y + bob);
     else if (dr.kind === 'heart') blitC(SPR.heart, dr.x, dr.y + bob);
     else { if (Math.floor(dr.t * 8) % 2) { b.fillStyle = '#ffffff'; b.fillRect(dr.x - 6, dr.y - 6 + bob, 12, 12); } blitC(SPR['item_' + dr.item], dr.x, dr.y + bob); }
