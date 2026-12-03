@@ -331,6 +331,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <button class="btn alt" id="eraseBtn" style="background:#8a1d3c">ERASE CAMPAIGN</button>
   <p class="sm" id="eraseNote">Deletes all stars, worlds, items and weapons.<br>Starts over from World 1.</p>
   <button class="btn" id="settingsBack">BACK</button>
+  <p class="sm" id="verLbl" style="opacity:.5"></p>
 </div></div>
 
 <div id="pause" class="overlay"><div class="card">
@@ -410,6 +411,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
+const VERSION = 'v29';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -1968,12 +1970,30 @@ function stageClear() {
 /* =====================================================================
    RENDER
    ===================================================================== */
+const sbuf = document.createElement('canvas'), sctx = sbuf.getContext('2d');
+/* ?debug: a small readout to diagnose devices */
+const DEBUG = /[?&]debug/.test(location.search);
+let dbgEl = null, dbgFrames = 0, dbgT = 0, dbgFps = 0, dbgLost = 0;
+fcv.addEventListener('contextlost', () => { dbgLost++; });
+fcv.addEventListener('contextrestored', () => { resize(); });
+function dbg() {
+  if (!DEBUG) return;
+  dbgFrames++; const now = performance.now(); if (now - dbgT > 1000) { dbgFps = dbgFrames; dbgFrames = 0; dbgT = now; } else return;
+  if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9998;background:rgba(0,0,0,.8);color:#7dff5a;font:11px monospace;padding:4px 8px;white-space:pre;pointer-events:none'; document.body.appendChild(dbgEl); }
+  const S = G && G.secret;
+  dbgEl.textContent = `${VERSION} ${state} fps:${dbgFps} canvas:${fcv.width}x${fcv.height} sbuf:${sbuf.width}x${sbuf.height} dpr:${DPR}\nface:${FACE.complete ? FACE.naturalWidth + 'x' + FACE.naturalHeight : 'loading'} ${FACE.src.split('/').pop()} fx:${FACEX ? 1 : 0} lost:${dbgLost}` + (S ? `\nsecret t:${S.t.toFixed(1)} mode:${S.B.mode} z:${S.B.z.toFixed(2)} hp:${Math.round(S.B.hp)}` : '');
+}
 function render() {
   b.imageSmoothingEnabled = false;
   if (G && G.secret && (state === 'play' || state === 'paused')) {
     if (render.dirty) { render.dirty = false; fcv.width = fcv.width; }   // resets every canvas setting left behind by a failed frame
     fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over'; fctx.imageSmoothingEnabled = true;
-    try { drawSecret(fctx, fcv.width, fcv.height); } catch (err) { render.dirty = true; throw err; }
+    const cap = Math.min(1, 900 / Math.max(fcv.width, fcv.height)), sw = Math.max(1, Math.round(fcv.width * cap)), sh = Math.max(1, Math.round(fcv.height * cap));
+    if (sbuf.width !== sw || sbuf.height !== sh) { sbuf.width = sw; sbuf.height = sh; }
+    if (render.dirty) { render.dirty = false; sbuf.width = sbuf.width; }
+    sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.globalCompositeOperation = 'source-over'; sctx.imageSmoothingEnabled = true;
+    try { drawSecret(sctx, sw, sh); } catch (err) { render.dirty = true; throw err; }
+    finally { fctx.imageSmoothingEnabled = true; fctx.drawImage(sbuf, 0, 0, fcv.width, fcv.height); dbg(); }
     return;
   }
   if (G && (state === 'play' || state === 'paused' || state === 'results' || state === 'out')) drawGame(); else drawAttract();
@@ -1988,6 +2008,7 @@ function render() {
     const sl = 3, sy = fh / BH;
     for (let y = 0; y < BH; y += sl) { const off = Math.sin(y * 0.09 + clock * 5) * 5 * psy * fw / BW; fctx.drawImage(buf, 0, y, BW, sl, ox + off, oy + y * sy, fw, sl * sy + 1); }
   } else fctx.drawImage(buf, 0, 0, BW, BH, ox, oy, fw, fh);
+  dbg();
 }
 function drawBg() {
   const g = G;
@@ -2595,7 +2616,7 @@ function loop(now) {
   try { pollPads(dt); update(dt); render(); }
   catch (err) { const m = String(err && err.message); if (loop.last !== m) { loop.last = m; window.__err && window.__err(m + '\n' + String(err && err.stack || '').split('\n').slice(0, 3).join('\n')); } }
 }
-buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS();
+buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS(); $('verLbl').textContent = 'VERSION ' + VERSION;
 requestAnimationFrame(loop);
 /* ---------------- install guide ---------------- */
 (() => {
