@@ -21,6 +21,7 @@
 })();
 </script>
 <script src="letter.js"></script>
+<script src="lb.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -63,6 +64,13 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .sitem .pr{color:#ffd84a}
 .sitem:disabled{opacity:.4}
 .sitem i{font-style:normal;color:#b8ffcf}
+#lbList{width:100%;max-height:46vh;overflow:auto;font-size:9px;line-height:1;text-align:left;margin:8px 0;border-top:3px solid #3a2a86}
+#lbList .r{display:grid;grid-template-columns:34px 1fr 44px 74px;gap:6px;padding:7px 4px;border-bottom:2px solid #2a1a63;align-items:center}
+#lbList .r.me{background:rgba(255,79,151,.25)}
+#lbList .r .n{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lbList .r .s{text-align:right;color:#ffe9a8}
+#lbList .r .st{color:#ffd84a}
+#lbName{font:inherit;font-size:11px;padding:9px;width:180px;background:#0d0b24;color:#fff;border:3px solid #fff;text-transform:uppercase}
 #meterWrap{display:flex;align-items:center;gap:5px;font-size:7px;color:#b8ffb0}
 #meter{flex:1;height:9px;background:#2a1a63;position:relative;overflow:hidden}
 #meterFill{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(90deg,#8a5230 0 4px,#b07040 4px 8px)}
@@ -120,8 +128,8 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
 #install.show{display:block}
 #install .wrap{max-width:560px;margin:0 auto;text-align:center}
 #install h2{font-size:14px;color:var(--cream);margin:4px 0 8px}
-#install .tabs{display:flex;gap:8px;justify-content:center;margin:0 0 10px}
-#install .tabs .chip.on{background:var(--pink);color:#fff}
+#install .tabs,#board .tabs{display:flex;gap:8px;justify-content:center;margin:0 0 10px}
+#install .tabs .chip.on,#board .tabs .chip.on{background:var(--pink);color:#fff}
 #install .slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #install .slides::-webkit-scrollbar{display:none}
 #install .slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;position:relative}
@@ -288,7 +296,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
     <button class="btn gold" id="dailyBtn" style="min-width:120px;display:none">DAILY TREAT</button>
   </div>
   <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
-  <div class="row"><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
+  <div class="row"><button class="chip lbBtn" style="color:#ffd84a">TOP SCORES</button><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
   <p class="sm" id="menuStats"></p>
   <p class="sm" style="color:#ff9ec4">made with love, for Shiki</p>
 </div></div>
@@ -301,7 +309,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div id="coopHearts"></div>
   <div class="row"><button class="btn" id="coopStart">START</button><button class="btn alt" id="coopMap" style="min-width:110px">WORLDS</button><button class="btn gold shopBtn" style="min-width:90px">SHOP</button></div>
   <p class="sm">STICK / D-PAD move · ships shoot by themselves<br>X bomb · Y bubble · B nap · RB magnet · START pause</p>
-  <div class="row"><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="coopBack">BACK TO SOLO</button></div>
+  <div class="row"><button class="chip lbBtn" style="color:#ffd84a">TOP SCORES</button><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="coopBack">BACK TO SOLO</button></div>
 </div></div>
 
 <div id="map" class="overlay"><div class="card">
@@ -337,6 +345,16 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <p class="sm">Restarting, quitting or closing the game<br>mid-stage costs 1 pink heart.</p>
 </div></div>
 
+<div id="board" class="overlay"><div class="card" style="max-width:520px">
+  <h2>TOP SCORES</h2>
+  <div class="tabs"><button class="chip" id="lbSolo">SOLO</button><button class="chip" id="lbCoop">CO-OP</button></div>
+  <div class="row" id="lbNameRow"><input id="lbName" maxlength="12" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn gold" id="lbSave">SAVE</button></div>
+  <p class="sm" id="lbMine"></p>
+  <div id="lbList"></div>
+  <p class="sm" id="lbStatus"></p>
+  <button class="btn" id="lbBack">BACK</button>
+</div></div>
+
 <div id="shop" class="overlay"><div class="card" style="max-width:520px">
   <h2>KITTY SHOP</h2>
   <p class="big coins" id="shopCoins"></p>
@@ -356,6 +374,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
     <button class="btn gold shopBtn" style="min-width:90px">SHOP</button>
   </div>
   <p class="sm" id="resCoins"></p>
+  <p class="sm"><button class="chip lbBtn" id="resLb" style="color:#ffd84a">TOP SCORES</button></p>
 </div></div>
 
 <div id="out" class="overlay"><div class="card">
@@ -889,11 +908,17 @@ function maybeSchedulePortal() {
   const C = G.C;
   if (COOP) { G.portalAt = 0; return; }
   if (/[?&]portal/.test(location.search)) { G.portalAt = 4; return; }
-  G.portalAt = (C.d >= 3 && !C.boss && rand() < 0.12) ? rand(25, 95) : 0;
+  // rare but guaranteed: 10% the first time, +10% for every eligible stage without one
+  G.portalAt = 0;
+  if (C.d < 3 || C.boss) return;
+  const miss = save.portalMiss || 0;
+  if (rand() < Math.min(1, 0.1 + miss * 0.1)) G.portalAt = rand(20, 60);
+  else { save.portalMiss = miss + 1; persist(); }
 }
 function updatePortal(dt) {
   const g = G;
   if (g.portalAt && g.time >= g.portalAt && !g.portal && !g.boss && g.ship.alive) {
+    save.portalMiss = 0; persist();
     g.portal = { x: rand(30, BW - 30), y: rand(140, 190), vx: rand(-10, 10), t: 0, life: 9, suck: 0 }; g.portalAt = 0; SFX.portal(); tip('portal');
   }
   const p = g.portal; if (!p) return;
@@ -945,7 +970,7 @@ function exitSecret() {
   persist(); Music.start(stageTrack(), g.C.mut >= 2 && !g.C.boss ? -3 : 0); renderPanel();
 }
 function faceGeo(B) {
-  const h = 0.6 * (1 + B.z * 1.7), w = h * FM.ar;
+  const h = Math.max(0.02, 0.6 * (1 + B.z * 1.7)), w = h * FM.ar;   // never negative: canvas refuses negative sizes
   return { cx: B.x, cy: B.y, w, h, top: B.y - h / 2, left: B.x - w / 2, my: B.y - h / 2 + h * FM.mouth, gap: h * 0.2 * B.open };
 }
 function secHurtPlayer(n, why) {
@@ -1933,7 +1958,7 @@ function stageClear() {
   g.coinsWon = (5 + st * 5) * (g.C.boss ? 2 : 1); save.coins = (save.coins || 0) + g.coinsWon;
   save.unlocked = Math.max(save.unlocked, Math.min(45, g.d + 1));
   if (g.d === 45) save.won = true;
-  persist(); SFX.clear();
+  persist(); SFX.clear(); lbSubmit();
   for (let i = 0; i < 20; i++) part('heart', rand(BW), BH, rand(-10, 10), rand(-120, -60), 2);
   setTimeout(() => { if (G === g) showResults(st, bonus, g.score > prevBest); }, 1400);
 }
@@ -2183,7 +2208,7 @@ function renderPanel() {
     lastItems[k] = n;
   }
 }
-const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby', 'shop'];
+const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby', 'shop', 'board'];
 function showOverlay(id) { for (const o of OVL) $(o).classList.toggle('show', o === id); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function totalStars() { return Object.values(save.stars).reduce((a, v) => a + v, 0); }
@@ -2345,6 +2370,62 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 setInterval(() => { if (state === 'lobby') renderLobby(); if (state === 'out') updateOut(); if (state === 'menu') refreshMenu(); if (state !== 'play') renderPanel(); }, 1000);
 
+/* ---------------- WORLDWIDE LEADERBOARD ----------------
+   Score = the sum of your best score on every stage (so it only goes up) */
+const LB = () => window.LB_CONFIG || {};
+const lbOn = () => !!(LB().url && LB().key);
+const campTotal = () => Object.values(save.best || {}).reduce((a, v) => a + (v || 0), 0);
+if (!save.devId) { save.devId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); persist(); }
+const cleanName = t => String(t || '').toUpperCase().replace(/[^A-Z0-9 ._!-]/g, '').trim().slice(0, 12);
+async function lbFetch(path, opt = {}) {
+  const c = LB(), ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(c.url.replace(/\/$/, '') + '/rest/v1/' + path, Object.assign({ signal: ctl.signal }, opt, { headers: Object.assign({ apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, opt.headers || {}) }));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return opt.method === 'POST' ? null : r.json();
+  } finally { clearTimeout(tm); }
+}
+async function lbSubmit() {
+  const mode = COOP ? 'coop' : 'solo', score = campTotal(), key = mode === 'coop' ? 'lbSentCoop' : 'lbSent';
+  if (!lbOn() || !save.lbName || score <= (save[key] || 0)) return;
+  try {
+    await lbFetch('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name: save.lbName, score, stars: totalStars(), stage: save.unlocked, mode, device: save.devId }) });
+    save[key] = score; persist();
+  } catch (e) { /* offline: it is retried after the next stage or when the board opens */ }
+}
+let lbMode = 'solo', lbFrom = 'menu';
+function openBoard() { lbFrom = state; lbMode = COOP ? 'coop' : 'solo'; showOverlay('board'); renderBoard(); }
+async function renderBoard() {
+  $('lbSolo').classList.toggle('on', lbMode === 'solo'); $('lbCoop').classList.toggle('on', lbMode === 'coop');
+  $('lbName').value = save.lbName || '';
+  $('lbSave').textContent = save.lbName ? 'RENAME' : 'SAVE';
+  $('lbMine').textContent = `YOUR SCORE: ${campTotal().toLocaleString()}` + (save.lbName ? '' : ' · TYPE YOUR NAME TO JOIN');
+  const list = $('lbList'); list.innerHTML = '';
+  if (!lbOn()) { $('lbStatus').textContent = 'WORLDWIDE BOARD NOT CONNECTED YET'; return; }
+  $('lbStatus').textContent = 'LOADING...';
+  try {
+    await lbSubmit();
+    const rows = await lbFetch(`scores?select=name,score,stars,stage,device&mode=eq.${lbMode}&order=score.desc&limit=300`);
+    const seen = new Set(), top = [];
+    for (const r of rows) { if (seen.has(r.device)) continue; seen.add(r.device); top.push(r); if (top.length >= 50) break; }
+    if (!top.length) { $('lbStatus').textContent = 'NO SCORES YET. BE THE FIRST!'; return; }
+    top.forEach((r, i) => {
+      const el = document.createElement('div'); el.className = 'r' + (r.device === save.devId ? ' me' : '');
+      const cells = [['#' + (i + 1), ''], [cleanName(r.name) || '???', 'n'], ['★' + (r.stars | 0), 'st'], [Number(r.score || 0).toLocaleString(), 's']];
+      for (const [t, c] of cells) { const sp = document.createElement('span'); sp.textContent = t; if (c) sp.className = c; el.appendChild(sp); }
+      list.appendChild(el);
+    });
+    const myRank = top.findIndex(r => r.device === save.devId);
+    $('lbStatus').textContent = myRank >= 0 ? `YOU ARE #${myRank + 1} IN THE WORLD!` : 'TOP 50 PLAYERS';
+  } catch (e) { $('lbStatus').textContent = 'COULD NOT REACH THE BOARD. CHECK YOUR INTERNET.'; }
+}
+$('lbSave').addEventListener('click', () => { const n = cleanName($('lbName').value); if (!n) { $('lbName').focus(); return; } const renamed = save.lbName && save.lbName !== n; save.lbName = n; if (renamed) { save.lbSent = 0; save.lbSentCoop = 0; } persist(); SFX.pick(); $('lbName').blur(); renderBoard(); });
+$('lbName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('lbSave').click(); });
+$('lbSolo').addEventListener('click', () => { lbMode = 'solo'; renderBoard(); });
+$('lbCoop').addEventListener('click', () => { lbMode = 'coop'; renderBoard(); });
+for (const el of document.querySelectorAll('.lbBtn')) el.addEventListener('click', openBoard);
+$('lbBack').addEventListener('click', () => { if (lbFrom === 'results') showOverlay('results'); else if (lbFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
+
 /* ---------------- KITTY SHOP: coins -> 1 power-up for the next stage ---------------- */
 const SHOP = [['bomb', 'BOMB', 30], ['shield', 'BUBBLE', 40], ['nap', 'NAP', 30], ['magnet', 'MAGNET', 20]];
 let shopFrom = 'menu';
@@ -2496,15 +2577,16 @@ function pollPads(dt) {
   if (navCD <= 0 && (Math.abs(sx) > 0.6 || Math.abs(sy) > 0.6)) { navCD = 0.22; Math.abs(sx) > Math.abs(sy) ? navMove(Math.sign(sx), 0) : navMove(0, Math.sign(sy)); }
   if (Math.abs(sx) < 0.3 && Math.abs(sy) < 0.3) navCD = 0;
   if (anyHit(0)) { const bs = navButtons(layer); if (gpFocus && bs.includes(gpFocus)) gpFocus.click(); else if (bs.length) setFocus(bs[0]); }
-  if (anyHit(1) && state !== 'lobby') { const back = { shop: 'shopBack', map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', letter: 'lClose', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
+  if (anyHit(1) && state !== 'lobby') { const back = { board: 'lbBack', shop: 'shopBack', map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', letter: 'lClose', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
 }
 
 /* ---------------- loop ---------------- */
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  pollPads(dt); update(dt); render();
   requestAnimationFrame(loop);
+  try { pollPads(dt); update(dt); render(); }
+  catch (err) { if (!loop.reported) { loop.reported = true; setTimeout(() => { throw err; }); } }
 }
 buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS();
 requestAnimationFrame(loop);
