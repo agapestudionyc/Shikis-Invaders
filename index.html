@@ -43,6 +43,9 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #meterWrap{display:flex;align-items:center;gap:5px;font-size:7px;color:#b8ffb0}
 #meter{flex:1;height:9px;background:#2a1a63;position:relative;overflow:hidden}
 #meterFill{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(90deg,#8a5230 0 4px,#b07040 4px 8px)}
+#pad.hint{animation:ihint .5s steps(2) infinite}
+#items.hint .item{animation:ihint .5s steps(2) infinite}
+@keyframes ihint{50%{box-shadow:0 0 0 3px #ffd84a,0 0 14px #ffd84a}}
 #items{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;min-height:0}
 .item{position:relative;min-height:0;border:0;background:#1e1550;box-shadow:inset -3px -3px 0 #120a33,inset 3px 3px 0 #3a2a86;opacity:.3;transition:transform .15s}
 .item img{width:min(44px,60%);height:auto}
@@ -220,7 +223,7 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
     <button class="chip" id="musicBtn">MUSIC</button>
     <button class="chip" id="handBtn">PAD: RIGHT</button>
   </div>
-  <button class="chip" id="installBtn">HOW TO INSTALL</button>
+  <div class="row"><button class="chip" id="installBtn">HOW TO INSTALL</button><button class="chip" id="tipsBtn">SHOW TIPS AGAIN</button></div>
   <button class="btn alt" id="eraseBtn" style="background:#8a1d3c">ERASE CAMPAIGN</button>
   <p class="sm" id="eraseNote">Deletes all stars, worlds, items and weapons.<br>Starts over from World 1.</p>
   <button class="btn" id="settingsBack">BACK</button>
@@ -290,9 +293,10 @@ let state = 'menu', G = null, clock = 0;
 
 /* ---------------- save ---------------- */
 const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bombs: 1, shield: 0, nap: 0, magnet: 0,
-  kibble: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false });
+  kibble: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
 const save = freshSave();
 try { Object.assign(save, JSON.parse(localStorage.getItem('shiki8') || '{}')); } catch (e) {}
+if (!save.tips) save.tips = {};
 function persist() { try { localStorage.setItem('shiki8', JSON.stringify(save)); } catch (e) {} }
 function syncHearts() {
   const now = Date.now();
@@ -734,6 +738,76 @@ function initStars() { stars = []; for (let i = 0; i < 70; i++) stars.push({ x: 
    GAME
    ===================================================================== */
 const SHIP_MINY = 120, SHIP_MAXY = BH - 12;
+/* ---------------- first-timer tips: one at a time, each shown once ever ---------------- */
+const TIPS = {
+  move: ['DRAG THE PAD TO MOVE', 'YOUR SHIP SHOOTS BY ITSELF'],
+  phases: ['CLEAR ALL 5 PHASES', 'TO WIN THE STAGE'],
+  fur: ['SHOOT FUR BALLS', 'TO POP THEM'],
+  poop: ['POOP FALLS FAST', 'DODGE IT!'],
+  gift: ['CATCH THE GIFT!', 'SAME COLOR: WEAPON LEVEL UP'],
+  kibble: ['COLLECT KIBBLE', '25 KIBBLE: +1 BOMB'],
+  items: ['TAP A BUTTON ON THE SIDE', 'TO USE A POWER-UP'],
+  hurt: ['OUCH! HEARTS REFILL', '1 EVERY 10 MINUTES'],
+  helmet: ['HELMET CAT!', 'HIT IT TWICE'],
+  bubble: ['BUBBLE CAT!', 'POP THE BUBBLE FIRST'],
+  dodge: ['FAST CAT!', 'IT DODGES YOUR SHOTS'],
+  regen: ['THESE CATS HEAL', 'KEEP SHOOTING THEM'],
+  acid: ['ACID! YOU CAN NOT', 'SHOOT IT. DODGE IT!'],
+  chonk: ['BIG CHONK!', 'IT TAKES LOTS OF HITS'],
+  laser: ['SPARKLY GIFT!', 'CATCH IT WHEN RED: LASER'],
+  boss: ['POP THE 3 ORBS', 'TO BREAK THE SHIELD'],
+  core: ['SHIELD DOWN!', 'SHOOT THE BOSS NOW'],
+  lock: ['CENTER ORB IS LOCKED', 'POP LEFT AND RIGHT FIRST'],
+  revive: ['BE QUICK!', 'POPPED ORBS COME BACK'],
+};
+function tip(k) {
+  if (!G || save.tips[k] || G.tipQ.includes(k) || (G.tip && G.tip.k === k)) return;
+  G.tipQ.push(k);
+}
+function updateTips(dt) {
+  const g = G;
+  g.tipScan -= dt;
+  if (g.tipScan <= 0) {
+    g.tipScan = 0.3;
+    if (g.time > 7 && g.d <= 2) tip('phases');
+    for (const sh of g.shots) if (sh.y > 10) tip(sh.kind === 'poop' ? 'poop' : sh.kind === 'acid' ? 'acid' : 'fur');
+    for (const dr of g.drops) if (dr.y > 8) { if (dr.kind === 'gift') tip(dr.lz ? 'laser' : 'gift'); if (dr.kind === 'kibble') tip('kibble'); }
+    for (const c of g.cats) if (c.y > 10) { if (c.big) tip('chonk'); else if (c.bub) tip('bubble'); else if (c.armor) tip('helmet'); else if (c.dodge) tip('dodge'); else if (c.regen) tip('regen'); }
+    if (['bomb', 'shield', 'nap', 'magnet'].some(k => save[k] > 0) && g.time > 4) tip('items');
+    const B = g.boss;
+    if (B && !B.entering) {
+      tip('boss');
+      if (B.exposeT > 0) tip('core');
+      if (B.pods.some(pd => !pd.dead && podLocked(B, pd))) tip('lock');
+      if (g.C.w >= 3 && B.pods.some(pd => pd.dead) && !B.exposeT) tip('revive');
+    }
+  }
+  if (g.tip) {
+    g.tip.t -= dt;
+    if (g.tip.t <= 0) { g.tip = null; g.tipGap = 4; $('items').classList.remove('hint'); $('pad').classList.remove('hint'); }
+  } else if (g.tipGap > 0) g.tipGap -= dt;
+  else if (g.tipQ.length && !(g.banner && g.banner.t > 0.4)) {
+    // urgent ones jump the queue
+    const urg = ['core', 'acid', 'lock', 'revive', 'poop', 'boss'], i = g.tipQ.findIndex(k => urg.includes(k));
+    const k = g.tipQ.splice(i >= 0 ? i : 0, 1)[0];
+    if (save.tips[k]) return;
+    g.tip = { k, t: 3.6 }; save.tips[k] = 1; persist();
+    if (k === 'items') $('items').classList.add('hint');
+    if (k === 'move') $('pad').classList.add('hint');
+  }
+}
+function drawTip() {
+  const tp = G.tip; if (!tp) return;
+  const [l1, l2] = TIPS[tp.k], a = Math.min(1, tp.t * 3, (3.6 - tp.t) * 6);
+  const w = Math.max(l1.length, l2.length) * 4 + 14, x = Math.round(BW / 2 - w / 2), y = 100;
+  b.globalAlpha = a;
+  b.fillStyle = K; b.fillRect(x - 1, y - 1, w + 2, 22);
+  b.fillStyle = '#2a1a63'; b.fillRect(x, y, w, 20);
+  b.fillStyle = '#ffd84a'; b.fillRect(x, y, 2, 20);
+  text(l1, BW / 2 + 1, y + 4, '#ffe9a8', 1, 'center');
+  text(l2, BW / 2 + 1, y + 12, '#ffffff', 1, 'center');
+  b.globalAlpha = 1;
+}
 function startStage(d) {
   syncHearts();
   if (save.hearts <= 0) { showOut(); return; }
@@ -745,9 +819,10 @@ function startStage(d) {
     form: null, ring: null, boss: null, roomba: null, roombaT: rand(14, 22), pendingRocks: 0,
     waveI: -1, phase: 0, pwave: 0, waveDelay: 0.3, banner: { t: 2.4, big: C.boss ? `STAGE ${C.w}-5` : `STAGE ${C.w}-${C.s}`, small: C.boss ? '5 PHASES. THEN THE BOSS' : stageName(d) + ' - 5 PHASES' },
     fireT: 2.2, diveT: C.dive, combo: 0, comboT: 0,
-    eff: { shield: 0, nap: 0, magnet: 0 }, psy: 0, glitchT: rand(3, 6), glitch: 0, deadT: 0, done: false,
+    eff: { shield: 0, nap: 0, magnet: 0 }, tip: null, tipQ: [], tipScan: 1, tipGap: 2.6, psy: 0, glitchT: rand(3, 6), glitch: 0, deadT: 0, done: false,
   };
   buildBg(C.w - 1);
+  tip('move');
   state = 'play';
   showOverlay(null);
   Music.start(stageTrack(), C.mut >= 2 && !C.boss ? -3 : 0);
@@ -979,7 +1054,7 @@ function hurtPlayer() {
   if (!s.alive || s.inv > 0 || G.eff.shield > 0) return;
   if (save.hearts >= MAXH) save.heartT = Date.now();
   save.hearts--;
-  G.heartsLost++;
+  G.heartsLost++; tip('hurt');
   save.wlvl = Math.max(1, save.wlvl - 1);
   if (save.weapon === 'laser') { save.weapon = 'fish'; floatText(G.ship.x, G.ship.y - 16, 'LASER LOST!', '#ff3d6e'); }
   persist();
@@ -1052,6 +1127,7 @@ function update(dt) {
   enemyFire(edt);
   updateBullets(dt); updateShots(edt); updateDrops(dt); updateParts(dt);
   if (g.comboT > 0) g.comboT -= dt;
+  if (g.ship.alive && !g.done) updateTips(dt);
   if (!g.ship.alive) { g.deadT -= dt; if (g.deadT <= 0) showOut(); }
   if (g.C.candy) { g.glitchT -= dt; if (g.glitchT <= 0) { g.glitchT = rand(2.5, 6); g.glitch = 0.15; } if (g.glitch > 0) g.glitch -= dt; }
   if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) renderPanel();
@@ -1410,8 +1486,8 @@ function drawGame() {
   if (g.banner && g.banner.t > 0 && (g.banner.t > 0.3 || Math.floor(clock * 10) % 2)) {
     text(g.banner.big, BW / 2, 86, '#ffffff', 2, 'center');
     if (g.banner.small) text(g.banner.small, BW / 2, 102, '#ffe9a8', 1, 'center');
-    if (g.d === 1 && g.waveI <= 0) text('DRAG THE PAD TO MOVE', BW / 2, 116, '#c8b8ff', 1, 'center');
   }
+  drawTip();
   if (g.flash > 0) { b.fillStyle = `rgba(255,255,255,${Math.min(0.7, g.flash)})`; b.fillRect(0, 0, BW, BH); }
   if (C.candy && g.glitch > 0) for (let i = 0; i < 6; i++) { const y = irand(0, BH - 4); b.drawImage(buf, 0, y, BW, 3, irand(-8, 8), y, BW, 3); }
 }
@@ -1627,6 +1703,7 @@ $('restartBtn').addEventListener('click', () => { const d = G.d; Music.stop(); s
 $('settingsBtn').addEventListener('click', () => { eraseArm = 0; $('eraseBtn').textContent = 'ERASE CAMPAIGN'; showOverlay('settings'); });
 $('settingsBack').addEventListener('click', () => { refreshMenu(); showOverlay('menu'); });
 let eraseArm = 0;
+$('tipsBtn').addEventListener('click', () => { save.tips = {}; persist(); $('tipsBtn').textContent = 'TIPS ON!'; setTimeout(() => $('tipsBtn').textContent = 'SHOW TIPS AGAIN', 1200); });
 $('eraseBtn').addEventListener('click', () => {
   if (Date.now() - eraseArm > 4000) { eraseArm = Date.now(); $('eraseBtn').textContent = 'TAP AGAIN TO ERASE'; return; }
   const keep = { muted: save.muted, music: save.music, padLeft: save.padLeft };
