@@ -791,6 +791,339 @@ function initStars() { stars = []; for (let i = 0; i < 70; i++) stars.push({ x: 
    GAME
    ===================================================================== */
 const SHIP_MINY = 120, SHIP_MAXY = BH - 12;
+/* =====================================================================
+   SECRET DIMENSION — a rare portal leads to a POV fight with a very hungry guy
+   ===================================================================== */
+const FACE = new Image(); let FACEX = null;
+FACE.onload = () => {
+  const mk2 = col => { const c = document.createElement('canvas'); c.width = FACE.width; c.height = FACE.height; const g = c.getContext('2d'); g.drawImage(FACE, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+  FACEX = { r: mk2('#ff2050'), c: mk2('#20f0ff'), w: mk2('#ffffff') };
+};
+FACE.src = 'face.webp';
+const FM = { mouth: 478 / 600, eyes: [[150 / 440, 315 / 600], [285 / 440, 315 / 600]], mw: 0.34, ar: 440 / 600 };
+const SEC_HP = 340, SEC_LIFE = 5, SEC_NAME = 'THE HUNGRY BOYFRIEND';
+SFX.chomp = () => { noise(0.25, 0.35, 300); tone(90, 0.3, 'square', 0.15, 40); };
+SFX.portal = () => { [220, 277, 330, 415, 523].forEach((f, i) => tone(f, 0.25, 'sine', 0.05, f * 2, i * 0.06)); };
+SFX.gulp = () => { tone(200, 0.15, 'sine', 0.12, 80); tone(140, 0.2, 'sine', 0.1, 60, 0.15); };
+
+function maybeSchedulePortal() {
+  const C = G.C;
+  if (/[?&]portal/.test(location.search)) { G.portalAt = 4; return; }
+  G.portalAt = (C.d >= 3 && !C.boss && rand() < 0.12) ? rand(25, 95) : 0;
+}
+function updatePortal(dt) {
+  const g = G;
+  if (g.portalAt && g.time >= g.portalAt && !g.portal && !g.boss && g.ship.alive) {
+    g.portal = { x: rand(30, BW - 30), y: rand(140, 190), vx: rand(-10, 10), t: 0, life: 9, suck: 0 }; g.portalAt = 0; SFX.portal(); tip('portal');
+  }
+  const p = g.portal; if (!p) return;
+  p.t += dt;
+  const s = g.ship;
+  if (p.suck > 0) {
+    p.suck -= dt; s.inv = 2; s.x += (p.x - s.x) * Math.min(1, dt * 5); s.y += (p.y - s.y) * Math.min(1, dt * 5); s.tx = s.x; s.ty = s.y;
+    if (p.suck <= 0) enterSecret();
+    return;
+  }
+  p.x += p.vx * dt; if (p.x < 20 || p.x > BW - 20) p.vx *= -1;
+  if (s.alive && Math.hypot(s.x - p.x, s.y - p.y) < 11) { p.suck = 1.1; SFX.gulp(); G.shake = 0.4; }
+  else if (p.t > p.life) g.portal = null;
+}
+function drawPortal() {
+  const p = G.portal; if (!p) return;
+  const open = Math.min(1, p.t * 2, (p.life - p.t) * 2 + (p.suck > 0 ? 9 : 0)), R = 11 * open + (p.suck > 0 ? (1.1 - p.suck) * 8 : 0);
+  for (let k = 0; k < 70; k++) {
+    const a = k / 70 * TAU * 3 + clock * 4, rr = R * (0.3 + (k / 70) * 0.9);
+    b.fillStyle = `hsl(${(k * 9 + clock * 200) % 360},100%,${55 + (k % 3) * 10}%)`;
+    b.fillRect(Math.round(p.x + Math.cos(a) * rr), Math.round(p.y + Math.sin(a) * rr * 0.75), 1, 1);
+  }
+  b.fillStyle = '#000'; b.beginPath(); b.ellipse(p.x, p.y, R * 0.5, R * 0.38, 0, 0, TAU); b.fill();
+  if (Math.floor(clock * 6) % 2) { b.fillStyle = '#fff'; b.fillRect(Math.round(p.x + rand(-R, R)), Math.round(p.y + rand(-R, R) * 0.7), 1, 1); }
+}
+
+function enterSecret() {
+  const g = G; g.portal = null; g.shots.length = 0;
+  g.secret = {
+    t: 0, rx: 0.5, ry: 0.72, life: SEC_LIFE, shots: [], ut: [], parts: [], fireT: 0.5, side: 0, shake: 0, flash: 0, hurtT: 0,
+    chomp: 0, text: null, result: null, endT: 0, rage: false,
+    B: { hp: SEC_HP, x: 0.5, y: 0.4, z: -0.9, open: 0, tOpen: 0, mode: 'enter', mt: 0, atkT: 2.5, gag: 0, flash: 0, tx: 0.5, ty: 0.4 },
+  };
+  g.secret.text = { big: 'ANOTHER DIMENSION', small: 'SOMETHING IS HUNGRY...', t: 3 };
+  Music.start('crazy'); SFX.roar(); renderPanel();
+}
+function exitSecret() {
+  const g = G, S = g.secret, win = S.result === 'win';
+  g.secret = null; g.ship.inv = 2.5; g.ship.alive = true;
+  if (win) {
+    save.hearts = MAXH; save.heartT = Date.now(); g.lives = 3;
+    for (const k of ['bomb', 'shield', 'nap', 'magnet']) { const key = k === 'bomb' ? 'bombs' : k; save[key] = Math.min(5, (save[key] || 0) + 1); }
+    save.secretWins = (save.secretWins || 0) + 1; g.score += 5000;
+    g.banner = { t: 3, big: 'SECRET CLEARED!', small: 'FULL HEARTS + LIVES + ITEMS' };
+  } else {
+    g.lives = Math.max(1, g.lives - 1);
+    g.banner = { t: 2.5, big: 'SPAT OUT!', small: 'BACK TO REALITY... -1 LIFE' };
+  }
+  persist(); Music.start(stageTrack(), g.C.mut >= 2 && !g.C.boss ? -3 : 0); renderPanel();
+}
+function faceGeo(B) {
+  const h = 0.6 * (1 + B.z * 1.7), w = h * FM.ar;
+  return { cx: B.x, cy: B.y, w, h, top: B.y - h / 2, left: B.x - w / 2, my: B.y - h / 2 + h * FM.mouth, gap: h * 0.2 * B.open };
+}
+function secHurtPlayer(n, why) {
+  const S = G.secret; if (S.hurtT > 0 || S.result) return;
+  S.life -= n; S.hurtT = 1.2; S.shake = 0.6; S.flash = 0.3; SFX.hurt();
+  S.text = { big: why, small: '', t: 1.2 };
+  if (S.life <= 0) { S.life = 0; S.result = 'lose'; S.endT = 2.4; S.text = { big: 'GULP.', small: 'YOU GOT EATEN', t: 2.4 }; SFX.gulp(); }
+}
+function updateSecret(dt) {
+  const S = G.secret, B = S.B;
+  S.t += dt; B.mt += dt; S.hurtT -= dt; B.flash -= dt;
+  { const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0); S.rx = clamp(S.rx + kx * 0.7 * dt, 0.05, 0.95); S.ry = clamp(S.ry + ky * 0.7 * dt, 0.12, 0.92); }
+  if (S.shake > 0) S.shake -= dt; if (S.flash > 0) S.flash -= dt; if (S.chomp > 0) S.chomp -= dt;
+  if (S.text && S.text.t > 0) S.text.t -= dt;
+  for (const p of S.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.5 * dt; }
+  S.parts = S.parts.filter(p => p.t < p.life);
+  if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) renderPanel();
+  if (S.result) {
+    S.endT -= dt;
+    if (S.result === 'win') { B.z += (-0.3 - B.z) * dt * 2; B.open = Math.max(0, B.open - dt); }
+    if (S.endT <= 0) exitSecret();
+    return;
+  }
+  // ---- player fire: fish fly from the paws toward the reticle ----
+  S.fireT -= dt;
+  if (S.fireT <= 0 && S.chomp <= 0) {
+    S.fireT = 0.11; S.side ^= 1;
+    S.shots.push({ sx: S.side ? 0.16 : 0.84, sy: 0.98, tx: S.rx + rand(-0.012, 0.012), ty: S.ry + rand(-0.012, 0.012), t: 0, dur: 0.2 });
+    SFX.shoot();
+  }
+  for (const sh of S.shots) {
+    sh.t += dt;
+    if (sh.t >= sh.dur && !sh.done) { sh.done = true; secShotHit(sh.tx, sh.ty); }
+  }
+  S.shots = S.shots.filter(sh => !sh.done);
+  // ---- utensils flying at you ----
+  for (const u of S.ut) {
+    u.t += dt; u.rot += u.spin * dt;
+    if (u.t >= u.dur && !u.dead) { u.dead = true; if (Math.hypot(u.tx - S.rx, u.ty - S.ry) < 0.1) secHurtPlayer(1, u.kind === 'fork' ? 'FORKED!' : u.kind === 'knife' ? 'OUCH!' : 'BONK!'); else spark(u.tx, u.ty, '#cfd8e6', 6); }
+  }
+  S.ut = S.ut.filter(u => !u.dead);
+  // ---- the hungry guy ----
+  const rage = B.hp < SEC_HP * 0.5;
+  if (rage && !S.rage) { S.rage = true; S.text = { big: "HE'S STARVING!", small: 'AND KIND OF ANGRY', t: 2 }; SFX.roar(); S.shake = 0.8; }
+  B.open += (B.tOpen - B.open) * Math.min(1, dt * 8);
+  const swayX = 0.5 + Math.sin(S.t * (rage ? 0.95 : 0.7)) * (rage ? 0.24 : 0.17), swayY = 0.4 + Math.sin(S.t * 1.15) * 0.04;
+  switch (B.mode) {
+    case 'enter':
+      B.z += (0 - B.z) * dt * 1.4; B.x = 0.5; B.y = 0.4;
+      if (B.mt > 2.8) { B.mode = 'idle'; B.mt = 0; }
+      break;
+    case 'idle':
+      B.x += (swayX - B.x) * dt * 2; B.y += (swayY - B.y) * dt * 2; B.z += (0 - B.z) * dt * 2; B.tOpen = 0;
+      B.atkT -= dt;
+      if (B.atkT <= 0) {
+        if (rand() < (rage ? 0.5 : 0.38)) { B.mode = 'windup'; B.mt = 0; B.gag = 0; S.text = { big: "HE'S HUNGRY!", small: 'SHOOT INTO HIS MOUTH!', t: 1.6 }; SFX.growl(); }
+        else { B.mode = 'throw'; B.mt = 0; }
+      }
+      break;
+    case 'throw':
+      B.x += (swayX - B.x) * dt * 2; B.tOpen = 0.45;
+      if (B.mt > 0.35 && !B.thrown) {
+        B.thrown = true;
+        const n = rage ? irand(3, 5) : irand(2, 3), g = faceGeo(B);
+        for (let i = 0; i < n; i++) S.ut.push({ kind: ['fork', 'knife', 'spoon'][irand(0, 2)], x0: g.cx + rand(-0.05, 0.05), y0: g.my, tx: clamp(S.rx + rand(-0.17, 0.17), 0.08, 0.92), ty: clamp(S.ry + rand(-0.1, 0.12), 0.45, 0.93), t: -i * 0.18, dur: rage ? 1.15 : 1.45, rot: rand(TAU), spin: rand(-9, 9), hp: 3 });
+      }
+      if (B.mt > 0.9) { B.mode = 'idle'; B.mt = 0; B.thrown = false; B.atkT = rage ? rand(1.3, 2) : rand(2, 3); }
+      break;
+    case 'windup':
+      B.tOpen = 1; B.z += (-0.12 - B.z) * dt * 4; S.shake = Math.max(S.shake, 0.15);
+      if (B.mt > 0.9) { B.mode = 'lunge'; B.mt = 0; B.tx = S.rx; B.ty = S.ry; }
+      break;
+    case 'lunge': {
+      const dur = rage ? 2.1 : 2.5, p = B.mt / dur;
+      B.tx += (S.rx - B.tx) * dt * (rage ? 1.6 : 1.1); B.ty += (S.ry - B.ty) * dt * 1.1;
+      B.z = -0.12 + p * p * 1.0; { const fg = faceGeo(B); B.x += (B.tx - B.x) * dt * 2.6 * p; B.y += (B.ty - (fg.my + fg.gap / 2 - B.y) - B.y) * dt * 2.6 * p; } B.tOpen = 1;
+      if (B.gag >= (rage ? 16 : 12)) {
+        B.mode = 'choke'; B.mt = 0; B.hp -= 28; B.flash = 0.4; S.shake = 0.7;
+        S.text = { big: '*COUGH* *COUGH*', small: 'HE CHOKED ON THE FISH!', t: 1.6 }; SFX.boom();
+        for (let i = 0; i < 24; i++) S.parts.push({ x: B.x, y: faceGeo(B).my, vx: rand(-0.5, 0.5), vy: rand(-0.6, 0.1), t: 0, life: 1, col: i % 2 ? '#7fd4ff' : '#ffd84a', r: rand(4, 9) });
+        if (B.hp <= 0) secWin();
+      } else if (p >= 1) {
+        B.mode = 'recoil'; B.mt = 0; S.chomp = 0.9; SFX.chomp(); secHurtPlayer(2, 'CHOMP!');
+        if (!S.result) setTimeout(() => { if (G && G.secret === S && !S.result) S.text = { big: 'PTUI!', small: 'HE SPAT YOU OUT', t: 1.2 }; }, 650);
+      }
+      break;
+    }
+    case 'choke':
+      B.tOpen = 0.3 + Math.abs(Math.sin(B.mt * 14)) * 0.4; B.z += (-0.3 - B.z) * dt * 3; B.x += Math.sin(B.mt * 40) * 0.004;
+      if (B.mt > 1.6) { B.mode = 'idle'; B.mt = 0; B.atkT = 1.5; }
+      break;
+    case 'recoil':
+      B.tOpen = 0; B.z += (0 - B.z) * dt * 3;
+      if (B.mt > 1.3) { B.mode = 'idle'; B.mt = 0; B.atkT = 1.6; }
+      break;
+  }
+}
+function spark(x, y, col, n) { const S = G.secret; for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: rand(-0.35, 0.35), vy: rand(-0.4, 0.15), t: 0, life: rand(0.3, 0.6), col, r: rand(2, 5) }); }
+function secShotHit(x, y) {
+  const S = G.secret, B = S.B;
+  for (const u of S.ut) {
+    if (u.dead || u.t < 0) continue;
+    const p = clamp(u.t / u.dur, 0, 1), ux = u.x0 + (u.tx - u.x0) * p, uy = u.y0 + (u.ty - u.y0) * p, sz = 0.03 + p * p * 0.12;
+    if (Math.hypot(ux - x, uy - y) < sz + 0.02) { u.hp--; spark(x, y, '#ffffff', 3); if (u.hp <= 0) { u.dead = true; spark(ux, uy, '#cfd8e6', 10); SFX.pop(); } return; }
+  }
+  if (B.mode === 'enter' || S.result) return;
+  const g = faceGeo(B);
+  const inMouth = B.open > 0.35 && Math.abs(x - g.cx) < g.w * FM.mw / 2 && y > g.my - g.h * 0.03 && y < g.my + g.gap + g.h * 0.03;
+  const ex = (x - g.cx) / (g.w * 0.5), ey = (y - (g.top + g.h * 0.48 + g.gap / 2)) / (g.h * 0.52);
+  if (inMouth) { B.hp -= 3; B.flash = 0.06; if (B.mode === 'lunge') B.gag++; spark(x, y, '#ff8a3a', 4); }
+  else if (ex * ex + ey * ey < 1) { B.hp -= 1; B.flash = 0.05; spark(x, y, '#ffe9a8', 2); }
+  else return;
+  if (B.hp <= 0) secWin();
+}
+function secWin() {
+  const S = G.secret, B = S.B; if (S.result) return;
+  B.hp = 0; S.result = 'win'; S.endT = 4.2; S.shake = 1; S.flash = 0.6; S.ut.length = 0;
+  S.text = { big: 'MWAH!', small: 'HE JUST WANTED A KISS', t: 4.2 }; SFX.clear();
+  for (let i = 0; i < 60; i++) S.parts.push({ x: B.x, y: B.y, vx: rand(-0.7, 0.7), vy: rand(-0.8, 0.3), t: 0, life: rand(1.2, 2.4), col: ['#ff4f97', '#ff9ec4', '#ffffff'][i % 3], r: rand(5, 12), heart: true });
+}
+
+/* ---------- drawing (full resolution, not pixel art) ---------- */
+function drawSecret(ctx, W, H) {
+  const S = G.secret, B = S.B, U = Math.min(W, H), t = S.t;
+  ctx.save();
+  if (S.shake > 0) ctx.translate(rand(-1, 1) * S.shake * U * 0.03, rand(-1, 1) * S.shake * U * 0.03);
+  // tunnel
+  const vx = W * (0.5 + Math.sin(t * 0.5) * 0.06), vy = H * (0.42 + Math.cos(t * 0.37) * 0.04);
+  const bg = ctx.createRadialGradient(vx, vy, 0, vx, vy, U * 0.9);
+  bg.addColorStop(0, '#000'); bg.addColorStop(0.35, `hsl(${(t * 40) % 360},70%,12%)`); bg.addColorStop(1, `hsl(${(t * 40 + 120) % 360},80%,22%)`);
+  ctx.fillStyle = bg; ctx.fillRect(-W, -H, W * 3, H * 3);
+  for (let k = 0; k < 16; k++) {
+    const f = ((t * (S.rage ? 0.55 : 0.4) + k / 16) % 1), r = f * f * U * 1.1;
+    ctx.strokeStyle = `hsla(${(t * 90 + k * 22) % 360},100%,62%,${f * 0.9})`; ctx.lineWidth = 1 + f * U * 0.025;
+    ctx.beginPath();
+    for (let a = 0; a <= 24; a++) { const ang = a / 24 * TAU, wob = 1 + Math.sin(ang * 5 + t * 3 + k) * 0.07 * (S.rage ? 2 : 1); const px = vx + Math.cos(ang + t * 0.3) * r * wob, py = vy + Math.sin(ang + t * 0.3) * r * 0.85 * wob; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.stroke();
+  }
+  for (let k = 0; k < 40; k++) { const ang = k * 2.39 + t * 0.2, f = ((t * 0.9 + k * 0.137) % 1); const r1 = f * f * U, r2 = r1 + f * U * 0.08; ctx.strokeStyle = `rgba(255,255,255,${f * 0.7})`; ctx.lineWidth = 1 + f * 2; ctx.beginPath(); ctx.moveTo(vx + Math.cos(ang) * r1, vy + Math.sin(ang) * r1); ctx.lineTo(vx + Math.cos(ang) * r2, vy + Math.sin(ang) * r2); ctx.stroke(); }
+  // the face
+  drawHungryFace(ctx, W, H, S, B);
+  // utensils
+  for (const u of S.ut) { if (u.t < 0) continue; const p = clamp(u.t / u.dur, 0, 1), x = (u.x0 + (u.tx - u.x0) * p) * W, y = (u.y0 + (u.ty - u.y0) * p) * H, sz = (0.03 + p * p * 0.12) * U; drawUtensil(ctx, u.kind, x, y, sz, u.rot); }
+  // particles
+  for (const p of S.parts) {
+    const a = 1 - p.t / p.life; ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = p.col;
+    if (p.heart) { ctx.font = `${Math.round(p.r * 3 * U / 400)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('♥', p.x * W, p.y * H); }
+    else { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r * U / 400, 0, TAU); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  // fish shots flying into depth
+  for (const sh of S.shots) { const p = sh.t / sh.dur, x = (sh.sx + (sh.tx - sh.sx) * p) * W, y = (sh.sy + (sh.ty - sh.sy) * p) * H, sz = U * (0.035 * (1 - p) + 0.008); drawFish(ctx, x, y, sz, Math.atan2(sh.ty - sh.sy, sh.tx - sh.sx)); }
+  // paws
+  drawPaw(ctx, W * 0.14, H * (1.02 + (S.side ? 0.015 : 0)), U * 0.11, -0.35);
+  drawPaw(ctx, W * 0.86, H * (1.02 + (S.side ? 0 : 0.015)), U * 0.11, 0.35);
+  // reticle
+  const rx = S.rx * W, ry = S.ry * H, rr = U * (0.04 + Math.sin(t * 8) * 0.004);
+  ctx.strokeStyle = S.hurtT > 0 && Math.floor(t * 12) % 2 ? '#ffffff' : '#ff4f97'; ctx.lineWidth = Math.max(2, U * 0.007);
+  ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.stroke();
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(rx + dx * rr * 0.5, ry + dy * rr * 0.5); ctx.lineTo(rx + dx * rr * 1.5, ry + dy * rr * 1.5); ctx.stroke(); }
+  // chomp jaws
+  if (S.chomp > 0) {
+    const c = S.chomp / 0.9, close = c > 0.55 ? (1 - c) / 0.45 : c / 0.55, jh = H * 0.5 * Math.min(1, close);
+    ctx.fillStyle = '#2a0008'; ctx.fillRect(0, 0, W, jh); ctx.fillRect(0, H - jh, W, jh);
+    ctx.fillStyle = '#fff8e8'; const n = 7, tw = W / n;
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(i * tw, jh); ctx.lineTo(i * tw + tw / 2, jh + tw * 0.7); ctx.lineTo(i * tw + tw, jh); ctx.fill(); ctx.beginPath(); ctx.moveTo(i * tw, H - jh); ctx.lineTo(i * tw + tw / 2, H - jh - tw * 0.7); ctx.lineTo(i * tw + tw, H - jh); ctx.fill(); }
+  }
+  // HUD
+  const fs = Math.round(U * 0.028), font = n => `${n}px "Press Start 2P", monospace`;
+  ctx.textAlign = 'center'; ctx.font = font(fs);
+  if (B.mode !== 'enter') {
+    const bw = W * 0.7, bx = (W - bw) / 2, by = H * 0.03, pct = clamp(B.hp / SEC_HP, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bx - 3, by - 3, bw + 6, fs * 0.9 + 6);
+    ctx.fillStyle = S.rage ? `hsl(${(t * 400) % 360},100%,60%)` : '#ff4f97'; ctx.fillRect(bx, by, bw * pct, fs * 0.9);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(SEC_NAME, W / 2, by + fs * 2.3);
+  }
+  ctx.textAlign = 'center'; ctx.font = `${Math.round(fs * 1.9)}px sans-serif`;
+  for (let i = 0; i < SEC_LIFE; i++) { ctx.fillStyle = i < S.life ? '#ff4f97' : 'rgba(255,255,255,.2)'; ctx.fillText('♥', W / 2 + (i - (SEC_LIFE - 1) / 2) * fs * 2.1, H * 0.975); }
+  if (S.text && S.text.t > 0 && (S.text.t > 0.3 || Math.floor(t * 10) % 2)) {
+    ctx.textAlign = 'center'; ctx.lineWidth = Math.max(3, fs * 0.35); ctx.strokeStyle = '#000';
+    ctx.font = font(Math.round(fs * 2)); ctx.strokeText(S.text.big, W / 2, H * 0.56); ctx.fillStyle = '#ffffff'; ctx.fillText(S.text.big, W / 2, H * 0.56);
+    if (S.text.small) { ctx.font = font(fs); ctx.strokeText(S.text.small, W / 2, H * 0.62); ctx.fillStyle = '#ffe9a8'; ctx.fillText(S.text.small, W / 2, H * 0.62); }
+  }
+  // vignette + flash
+  const vg = ctx.createRadialGradient(W / 2, H / 2, U * 0.35, W / 2, H / 2, U * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, S.hurtT > 0 ? 'rgba(160,0,30,.6)' : 'rgba(0,0,0,.6)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.8, S.flash)})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+function drawHungryFace(ctx, W, H, S, B) {
+  if (!FACE.complete || !FACE.width) return;
+  const g = faceGeo(B), fw = g.w * H, fh = g.h * H, x0 = g.cx * W - fw / 2, y0 = g.top * H, my = FM.mouth * FACE.height, gap = g.gap * H;
+  const alpha = B.mode === 'enter' ? clamp(B.mt / 1.5, 0, 1) : 1;
+  ctx.save(); ctx.globalAlpha = alpha;
+  // halo
+  const hal = ctx.createRadialGradient(g.cx * W, (g.top + g.h * 0.5) * H, fh * 0.2, g.cx * W, (g.top + g.h * 0.5) * H, fh * 0.75);
+  hal.addColorStop(0, `hsla(${(S.t * 120) % 360},100%,60%,.55)`); hal.addColorStop(1, 'hsla(0,0%,0%,0)');
+  ctx.fillStyle = hal; ctx.fillRect(x0 - fw, y0 - fh * 0.3, fw * 3, fh * 1.8);
+  // mouth cavity
+  if (gap > 1) {
+    const mx = g.cx * W, mcy = y0 + fh * FM.mouth + gap / 2, mw = fw * FM.mw;
+    ctx.fillStyle = '#3a0010'; ctx.beginPath(); ctx.ellipse(mx, mcy, mw / 2, gap / 2 + fh * 0.02, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#d94a6a'; ctx.beginPath(); ctx.ellipse(mx, mcy + gap * 0.3, mw * 0.3, gap * 0.22, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fffaf0'; const tn = 6, tw = mw * 0.8 / tn;
+    for (let i = 0; i < tn; i++) { const tx = mx - mw * 0.4 + i * tw; ctx.fillRect(tx + 1, mcy - gap / 2 - fh * 0.005, tw - 2, Math.min(gap * 0.22, fh * 0.035)); ctx.fillRect(tx + 1, mcy + gap / 2 - Math.min(gap * 0.2, fh * 0.03) + fh * 0.005, tw - 2, Math.min(gap * 0.2, fh * 0.03)); }
+    if (B.open > 0.7) { ctx.strokeStyle = 'rgba(220,240,255,.6)'; ctx.lineWidth = 2; for (const k of [-0.25, 0.1, 0.3]) { ctx.beginPath(); ctx.moveTo(mx + mw * k, mcy - gap / 2); ctx.quadraticCurveTo(mx + mw * k + 3, mcy, mx + mw * k, mcy + gap / 2 - 2); ctx.stroke(); } }
+  }
+  // face in two halves (jaw drops)
+  const glitch = S.rage && Math.floor(S.t * 7) % 5 === 0;
+  const slices = S.rage ? 18 : 1;
+  const drawPart = (img, sy, sh, dy, ox) => {
+    if (slices === 1 || img !== FACE) { ctx.drawImage(img, 0, sy, FACE.width, sh, x0 + ox, dy, fw, sh / FACE.height * fh); return; }
+    const n = Math.max(1, Math.round(slices * sh / FACE.height)), step = sh / n;
+    for (let i = 0; i < n; i++) { const wob = Math.sin((sy + i * step) * 0.05 + S.t * 6) * fw * 0.012; ctx.drawImage(img, 0, sy + i * step, FACE.width, step + 0.5, x0 + ox + wob, dy + i * step / FACE.height * fh, fw, step / FACE.height * fh + 2); }
+  };
+  const both = (img, ox) => { drawPart(img, my - 2, FACE.height - my + 2, y0 + fh * FM.mouth + gap - 2 / FACE.height * fh, ox); drawPart(img, 0, my, y0, ox); };
+  both(FACE, 0);
+  if (FACEX && (glitch || B.mode === 'lunge')) {
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * 0.45;
+    both(FACEX.r, -fw * 0.025); both(FACEX.c, fw * 0.025);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = alpha;
+  }
+  if (FACEX && B.flash > 0.03) { ctx.globalAlpha = 0.28; both(FACEX.w, 0); ctx.globalAlpha = alpha; }
+  // glowing eyes when starving
+  if ((S.rage || B.mode === 'lunge') && S.result !== 'win') {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [ex, ey] of FM.eyes) { const px = x0 + ex * fw, py = y0 + ey * fh, r = fw * 0.07; const eg = ctx.createRadialGradient(px, py, 0, px, py, r); eg.addColorStop(0, 'rgba(255,60,60,.95)'); eg.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = eg; ctx.fillRect(px - r, py - r, r * 2, r * 2); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+}
+function drawUtensil(ctx, kind, x, y, s, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const metal = ctx.createLinearGradient(-s * 0.2, 0, s * 0.2, 0); metal.addColorStop(0, '#8d97a8'); metal.addColorStop(0.5, '#f4f7ff'); metal.addColorStop(1, '#8d97a8');
+  ctx.fillStyle = metal; ctx.strokeStyle = '#2a2a3a'; ctx.lineWidth = Math.max(1, s * 0.04);
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-s * 0.07, 0, s * 0.14, s * 0.9, s * 0.05) : ctx.rect(-s * 0.07, 0, s * 0.14, s * 0.9); ctx.fill(); ctx.stroke();
+  if (kind === 'fork') { ctx.beginPath(); ctx.rect(-s * 0.2, -s * 0.15, s * 0.4, s * 0.17); ctx.fill(); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.rect(-s * 0.2 + i * s * 0.11, -s * 0.55, s * 0.07, s * 0.42); ctx.fill(); ctx.stroke(); } }
+  else if (kind === 'knife') { ctx.beginPath(); ctx.moveTo(-s * 0.1, 0); ctx.lineTo(-s * 0.1, -s * 0.7); ctx.quadraticCurveTo(s * 0.18, -s * 0.5, s * 0.12, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.ellipse(0, -s * 0.3, s * 0.2, s * 0.3, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function drawFish(ctx, x, y, s, ang) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = '#7fd4ff'; ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.45, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s * 0.8, 0); ctx.lineTo(-s * 1.4, -s * 0.5); ctx.lineTo(-s * 1.4, s * 0.5); ctx.fill();
+  ctx.fillStyle = '#1a0f26'; ctx.beginPath(); ctx.arc(s * 0.5, -s * 0.1, s * 0.12, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawPaw(ctx, x, y, s, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = '#f7a24f'; ctx.strokeStyle = '#1a0f26'; ctx.lineWidth = Math.max(2, s * 0.06);
+  ctx.beginPath(); ctx.ellipse(0, s * 0.3, s * 0.75, s * 1.1, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff9ec4';
+  ctx.beginPath(); ctx.ellipse(0, s * 0.05, s * 0.3, s * 0.24, 0, 0, TAU); ctx.fill();
+  for (const [bx, by] of [[-0.42, -0.42], [-0.14, -0.62], [0.14, -0.62], [0.42, -0.42]]) { ctx.beginPath(); ctx.ellipse(bx * s, by * s, s * 0.12, s * 0.15, 0, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+
 /* ---------------- first-timer tips: one at a time, each shown once ever ---------------- */
 const TIPS = {
   move: ['DRAG THE PAD TO MOVE', 'YOUR SHIP SHOOTS BY ITSELF'],
@@ -807,6 +1140,7 @@ const TIPS = {
   regen: ['THESE CATS HEAL', 'KEEP SHOOTING THEM'],
   acid: ['ACID! YOU CAN NOT', 'SHOOT IT. DODGE IT!'],
   chonk: ['BIG CHONK!', 'IT TAKES LOTS OF HITS'],
+  portal: ['A STRANGE PORTAL...', 'FLY INTO IT. IF YOU DARE'],
   super: ['SUPER POWER FOR 20 SECONDS!', 'THEN YOUR WEAPON RESETS TO LV1'],
   laser: ['SPARKLY GIFT!', 'CATCH IT WHEN RED: LASER'],
   boss: ['POP THE 3 ORBS', 'TO BREAK THE SHIELD'],
@@ -877,6 +1211,7 @@ function startStage(d) {
     eff: { shield: 0, nap: 0, magnet: 0 }, tip: null, tipQ: [], tipScan: 1, tipGap: 2.6, psy: 0, glitchT: rand(3, 6), glitch: 0, deadT: 0, done: false,
   };
   save.inStage = d; persist();
+  maybeSchedulePortal();
   buildBg(C.w - 1);
   tip('move');
   state = 'play';
@@ -1183,7 +1518,10 @@ function update(dt) {
   clock += dt;
   for (const s of stars) { s.y += s.sp * dt * (state === 'play' ? 1 : 0.3); if (s.y > BH) { s.y = 0; s.x = rand(BW); } }
   if (state !== 'play' || !G) return;
-  const g = G; g.time += dt;
+  const g = G;
+  if (g.secret) { updateSecret(dt); return; }
+  g.time += dt;
+  updatePortal(dt);
   if (g.shake > 0) g.shake = Math.max(0, g.shake - dt);
   if (g.flash > 0) g.flash -= dt;
   if (g.banner && g.banner.t > 0) g.banner.t -= dt;
@@ -1441,6 +1779,7 @@ function stageClear() {
    ===================================================================== */
 function render() {
   b.imageSmoothingEnabled = false;
+  if (G && G.secret && (state === 'play' || state === 'paused')) { fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.imageSmoothingEnabled = true; drawSecret(fctx, fcv.width, fcv.height); return; }
   if (G && (state === 'play' || state === 'paused' || state === 'results' || state === 'out')) drawGame(); else drawAttract();
   fctx.setTransform(1, 0, 0, 1, 0, 0);
   fctx.imageSmoothingEnabled = false;
@@ -1526,6 +1865,7 @@ function drawGame() {
     }
   }
   const s = g.ship;
+  drawPortal();
   if (g.superT > 0 && s.alive && (g.superT > 3 || Math.floor(clock * 8) % 2)) {
     for (let k = 0; k < 6; k++) { const a = clock * 6 + k * TAU / 6; b.fillStyle = k % 2 ? '#ffd84a' : '#ff4f97'; b.fillRect(Math.round(s.x + Math.cos(a) * 10), Math.round(s.y + Math.sin(a) * 10), 2, 2); }
     text('SUPER ' + Math.ceil(g.superT), s.x, s.y + 9, '#ffd84a', 1, 'center');
@@ -1737,13 +2077,14 @@ function updateOut() {
   $('outRetry').disabled = save.hearts <= 0;
 }
 function pauseGame() { if (state !== 'play') return; state = 'paused'; Music.stop(); refreshMenu(); showOverlay('pause'); }
-function resumeGame() { if (state !== 'paused') return; state = 'play'; showOverlay(null); last = performance.now(); Music.start(stageTrack(), G.C.mut >= 2 && !G.C.boss && !G.psy ? -3 : 0); }
+function resumeGame() { if (state !== 'paused') return; state = 'play'; showOverlay(null); last = performance.now(); if (G.secret) { Music.start('crazy'); return; } Music.start(stageTrack(), G.C.mut >= 2 && !G.C.boss && !G.psy ? -3 : 0); }
 
 /* ---------------- input ---------------- */
 let drag = null;
-function beginDrag(e, scale) { unlockAudio(); if (state !== 'play' || !G) return; drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, tx: G.ship.tx, ty: G.ship.ty, scale }; }
+function beginDrag(e, scale) { unlockAudio(); if (state !== 'play' || !G) return; drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, tx: G.ship.tx, ty: G.ship.ty, srx: G.secret ? G.secret.rx : 0, sry: G.secret ? G.secret.ry : 0, scale }; }
 function moveDrag(e) {
   if (!drag || e.pointerId !== drag.id || !G) return;
+  if (G.secret) { const S = G.secret, k = drag.scale / BW; S.rx = clamp(drag.srx + (e.clientX - drag.sx) * k, 0.05, 0.95); S.ry = clamp(drag.sry + (e.clientY - drag.sy) * k, 0.12, 0.92); if (S.rx <= 0.05 || S.rx >= 0.95) { drag.sx = e.clientX; drag.srx = S.rx; } if (S.ry <= 0.12 || S.ry >= 0.92) { drag.sy = e.clientY; drag.sry = S.ry; } return; }
   G.ship.tx = clamp(drag.tx + (e.clientX - drag.sx) * drag.scale, 8, BW - 8);
   G.ship.ty = clamp(drag.ty + (e.clientY - drag.sy) * drag.scale, SHIP_MINY, SHIP_MAXY);
   // re-anchor when hitting edges so reversing direction responds instantly
