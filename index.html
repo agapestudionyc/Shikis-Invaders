@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="letter.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -123,6 +124,37 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
 @keyframes fing{0%,100%{transform:translate(0,4px)}50%{transform:translate(0,0)}}
 @keyframes hlb{50%{stroke:#ffe9a8}}
 @media (orientation:landscape) and (max-height:500px){#install .ph{height:46vh}#install h2{display:none}#install .tabs{margin:0 0 6px}#install .num{left:calc(50% - 46vh*.28 - 44px)}#install .cap{margin-top:6px}#install .nav{margin:6px 0}}
+#letter{position:fixed;inset:0;z-index:31;display:none;background:radial-gradient(circle at 50% 40%,#3a1f6e,#0d0b24 70%);overflow:hidden;color:#3a2340}
+#letter.show{display:block}
+#letter .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;transition:opacity .5s}
+#letter .env{position:relative;width:220px;height:140px;cursor:pointer;animation:envbob 1.6s ease-in-out infinite}
+#letter .env .back{position:absolute;inset:0;background:#ffd6e7;border:4px solid #1a0f26;box-shadow:6px 6px 0 rgba(0,0,0,.4)}
+#letter .env .front{position:absolute;inset:0;background:linear-gradient(to top right,#ffc1dc 50%,transparent 50.5%) left/50% 100% no-repeat,linear-gradient(to top left,#ffc1dc 50%,transparent 50.5%) right/50% 100% no-repeat;border:4px solid #1a0f26;z-index:3;pointer-events:none}
+#letter .env .flap{position:absolute;left:0;right:0;top:0;height:76px;transform-origin:top;z-index:4;transition:transform .6s ease-in}
+#letter .env .flap:before{content:'';position:absolute;inset:0;background:#ff9ec4;clip-path:polygon(0 0,100% 0,50% 100%);border-top:4px solid #1a0f26}
+#letter .env .seal{position:absolute;left:50%;top:58px;width:34px;height:30px;margin-left:-17px;z-index:5;background:#ff3d6e;clip-path:polygon(50% 100%,0 40%,0 15%,20% 0,40% 0,50% 15%,60% 0,80% 0,100% 15%,100% 40%);transition:opacity .3s}
+#letter .env .peek{position:absolute;left:14px;right:14px;top:10px;height:110px;background:#fffaf0;border:3px solid #1a0f26;z-index:2;transition:transform .7s ease-out}
+#letter .env.open{animation:none}
+#letter .env.open .flap{transform:scaleY(-1)}
+#letter .env.open .seal{opacity:0}
+#letter .env.open .peek{transform:translateY(-90px)}
+#letter .hint{font-size:10px;color:#ffe9a8;animation:ihint 1s steps(2) infinite}
+#letter .paper{position:absolute;left:50%;top:50%;width:min(92vw,560px);max-height:88vh;transform:translate(-50%,-40%) scale(.9);opacity:0;transition:all .6s ease-out;
+  background:repeating-linear-gradient(#fffaf0 0 31px,#f2dce6 31px 32px);border:4px solid #1a0f26;box-shadow:8px 8px 0 rgba(0,0,0,.45);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:22px 26px 26px;pointer-events:none}
+#letter .paper.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+#letter .hand{font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;font-size:19px;line-height:32px}
+#letter .hand p{margin:0 0 32px}
+#letter .to{font-weight:700;margin-bottom:8px}
+#letter .sign{text-align:right;margin-top:8px}
+#letter .ps{font-size:16px;color:#7a4a6a;margin-top:18px}
+#letter .deco{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#letter .deco img{width:40px;height:40px;image-rendering:pixelated}
+#letter .deco .ttl{font-size:10px;color:#ff4f97}
+#letter .close{display:block;margin:18px auto 0}
+#letter .hearts i{position:absolute;bottom:-20px;font-style:normal;color:#ff4f97;font-size:18px;animation:floatup linear infinite;pointer-events:none}
+@keyframes envbob{50%{transform:translateY(-6px) rotate(-1deg)}}
+@keyframes floatup{to{transform:translateY(-110vh) rotate(20deg);opacity:0}}
 #rotate{position:absolute;inset:0;z-index:20;background:#0d0b24;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;line-height:2}
 #rotate.show{display:flex}
 #rotate .ph{width:50px;height:80px;border:4px solid #fff;animation:rot 1.6s infinite}
@@ -202,6 +234,18 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
   <div class="nav"><button class="chip" id="slPrev">&#9664;</button><div class="dots" id="slDots"></div><button class="btn" id="slNext">NEXT</button></div>
   <button class="btn alt" id="skipInstall">PLAY IN BROWSER FOR NOW</button>
 </div></div>
+<div id="letter">
+  <div class="hearts" id="lHearts"></div>
+  <div class="stage" id="lStage">
+    <div class="env" id="lEnv"><div class="back"></div><div class="peek"></div><div class="front"></div><div class="flap"></div><div class="seal"></div></div>
+    <div class="hint">TAP TO OPEN</div>
+  </div>
+  <div class="paper" id="lPaper">
+    <div class="deco"><img src="icons/apple-touch-icon.png" alt=""><span class="ttl">FOR SHIKI</span><img src="icons/apple-touch-icon.png" alt="" style="transform:scaleX(-1)"></div>
+    <div class="hand" id="lText"></div>
+    <button class="btn close" id="lClose">CLOSE</button>
+  </div>
+</div>
 <div id="menu" class="overlay show"><div class="card">
   <h1>SHIKI'S<br>INVADERS</h1>
   <p class="sm">Space kittens are invading.<br>They look cute. They are not.</p>
@@ -211,7 +255,7 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
     <button class="btn alt" id="mapBtn" style="min-width:120px">WORLDS</button>
     <button class="btn gold" id="dailyBtn" style="min-width:120px;display:none">DAILY TREAT</button>
   </div>
-  <button class="chip" id="settingsBtn">SETTINGS</button>
+  <div class="row"><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
   <p class="sm" id="menuStats"></p>
   <p class="sm" style="color:#ff9ec4">made with love, for Shiki</p>
 </div></div>
@@ -273,7 +317,8 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
   <p class="sm">Princess Mochi is back to being cute.<br>All 9 lives saved.</p>
   <p class="big" id="endScore"></p>
   <p class="sm" style="color:#ff9ec4">You're my favorite player, Shiki.</p>
-  <button class="btn" id="endBtn">MENU</button>
+  <button class="btn gold" id="endLetter">OPEN YOUR LETTER</button>
+  <button class="btn alt" id="endBtn">MENU</button>
 </div></div>
 
 <div id="rotate"><div class="ph"></div><p>TURN YOUR PHONE<br>SIDEWAYS TO PLAY</p></div>
@@ -1628,6 +1673,7 @@ function showOverlay(id) { for (const o of OVL) $(o).classList.toggle('show', o 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function totalStars() { return Object.values(save.stars).reduce((a, v) => a + v, 0); }
 function refreshMenu() {
+  $('letterBtn').style.display = save.won ? '' : 'none';
   syncHearts();
   $('menuHearts').innerHTML = Array.from({ length: MAXH }, (_, i) => `<img class="px" style="width:26px;opacity:${i < save.hearts ? 1 : 0.2}" src="${iconUrl.heart}">`).join(' ') +
     (save.hearts < MAXH ? `<br><span class="sm">NEXT HEART ${fmt(msToNext())}</span>` : '');
@@ -1710,7 +1756,7 @@ pad.addEventListener('pointermove', e => { moveDrag(e); if (drag) padDot(e); });
 pad.addEventListener('pointerup', endDrag); pad.addEventListener('pointercancel', endDrag);
 fcv.addEventListener('pointerdown', e => { e.preventDefault(); beginDrag(e, BW / FWpx * 1.3); try { fcv.setPointerCapture(e.pointerId); } catch (er) {} });
 fcv.addEventListener('pointermove', moveDrag); fcv.addEventListener('pointerup', endDrag); fcv.addEventListener('pointercancel', endDrag);
-document.addEventListener('touchmove', e => { if (!e.target.closest('.card, #install')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.card, #install, #letter')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   keys[e.key] = true;
@@ -1805,6 +1851,25 @@ requestAnimationFrame(loop);
   addEventListener('appinstalled', close);
   if (/[?&]install/.test(location.search) || (!standalone && !framed && (isIOS || isAnd))) open();
 })();
+/* ---------------- the letter ---------------- */
+function openLetter() {
+  const L = window.LETTER || {}, esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  $('lText').innerHTML = `<div class="to">${esc(L.to)}</div>` + (L.body || []).map(p => `<p>${esc(p)}</p>`).join('') +
+    `<div class="sign">${esc(L.sign)}<br><b>${esc(L.name)}</b></div>` + (L.ps && L.ps.trim() ? `<div class="ps">${esc(L.ps)}</div>` : '');
+  $('lEnv').classList.remove('open'); $('lStage').style.opacity = 1; $('lStage').style.display = ''; $('lPaper').classList.remove('show'); $('lPaper').scrollTop = 0;
+  $('lHearts').innerHTML = Array.from({ length: 16 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${6 + Math.random() * 6}s;animation-delay:${-Math.random() * 10}s;font-size:${12 + Math.random() * 16}px">&#9829;</i>`).join('');
+  $('letter').classList.add('show'); Music.stop();
+}
+$('lEnv').addEventListener('click', () => {
+  if ($('lEnv').classList.contains('open')) return;
+  $('lEnv').classList.add('open'); unlockAudio(); SFX.cuteMeow && SFX.cuteMeow();
+  setTimeout(() => { $('lStage').style.opacity = 0; $('lPaper').classList.add('show'); }, 1100);
+  setTimeout(() => { $('lStage').style.display = 'none'; }, 1600);
+});
+$('lClose').addEventListener('click', () => { $('letter').classList.remove('show'); if (state === 'menu') refreshMenu(); });
+$('endLetter').addEventListener('click', openLetter);
+$('letterBtn').addEventListener('click', openLetter);
+if (/[?&]letter/.test(location.search)) setTimeout(openLetter, 300);
 window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist };
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
