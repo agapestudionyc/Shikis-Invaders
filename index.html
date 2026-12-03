@@ -258,7 +258,7 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
   <p class="big" id="outTimer"></p>
   <button class="btn" id="outRetry" disabled>TRY AGAIN</button>
   <button class="btn alt" id="outMenu">MENU</button>
-  <p class="sm">A new heart every 10 minutes · max 3<br>Come back for your daily treat!</p>
+  <p class="sm">A new heart every 20 minutes · max 3<br>Come back for your daily treat!</p>
 </div></div>
 
 <div id="ending" class="overlay"><div class="card">
@@ -283,7 +283,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const MAXH = 3, REGEN = 10 * 60 * 1000, KIBBLE_PER_BOMB = 25;
+const MAXH = 3, REGEN = 20 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
 const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
@@ -747,7 +747,7 @@ const TIPS = {
   gift: ['CATCH THE GIFT!', 'SAME COLOR: WEAPON LEVEL UP'],
   kibble: ['COLLECT KIBBLE', '25 KIBBLE: +1 BOMB'],
   items: ['TAP A BUTTON ON THE SIDE', 'TO USE A POWER-UP'],
-  hurt: ['OUCH! HEARTS REFILL', '1 EVERY 10 MINUTES'],
+  hurt: ['OUCH! HEARTS REFILL', '1 EVERY 20 MINUTES'],
   helmet: ['HELMET CAT!', 'HIT IT TWICE'],
   bubble: ['BUBBLE CAT!', 'POP THE BUBBLE FIRST'],
   dodge: ['FAST CAT!', 'IT DODGES YOUR SHOTS'],
