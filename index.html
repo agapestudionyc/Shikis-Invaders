@@ -163,6 +163,11 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
   box-shadow:0 0 0 3px var(--ink);transition:transform .3s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0)}
 .pulse{animation:pulse 1s infinite}
+#tvHelp{display:none;flex:1;flex-direction:column;justify-content:center;gap:14px;font-size:9px;line-height:1.9;color:#cfc4ff;text-align:center}
+#tvHelp b{color:#ffd84a}
+body.tv #pad{display:none}
+body.tv .card{zoom:var(--z,1)}
+body.tv #tvHelp{display:flex}
 button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infinite}
 #pslots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .pslot{border:3px dashed rgba(255,255,255,.3);padding:8px 4px;font-size:8px;line-height:1.6;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:.6}
@@ -191,6 +196,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div id="items"></div>
 </div>
 <div id="panelB" class="side">
+  <div id="tvHelp"><div><b>CONTROLLER</b><br>STICK / D-PAD MOVE<br>SHIPS SHOOT BY THEMSELVES</div><div><b>X</b> BOMB · <b>Y</b> BUBBLE<br><b>B</b> NAP · <b>RB</b> MAGNET<br><b>START</b> PAUSE</div><div><b>KEYBOARD</b><br>ARROWS / WASD · SPACE BOMB<br>1 2 3 ITEMS · P PAUSE · F FULL SCREEN</div><button class="chip fsBtn">FULL SCREEN</button></div>
   <div id="pad"><div id="padHint">DRAG HERE<br>TO MOVE</div><div id="padDot"></div></div>
 </div>
 
@@ -264,7 +270,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
     <button class="btn gold" id="dailyBtn" style="min-width:120px;display:none">DAILY TREAT</button>
   </div>
   <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
-  <div class="row"><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
+  <div class="row"><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
   <p class="sm" id="menuStats"></p>
   <p class="sm" style="color:#ff9ec4">made with love, for Shiki</p>
 </div></div>
@@ -277,7 +283,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div id="coopHearts"></div>
   <div class="row"><button class="btn" id="coopStart">START</button><button class="btn alt" id="coopMap" style="min-width:110px">WORLDS</button></div>
   <p class="sm">STICK / D-PAD move · ships shoot by themselves<br>X bomb · Y bubble · B nap · RB magnet · START pause</p>
-  <button class="chip" id="coopBack">BACK TO SOLO</button>
+  <div class="row"><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="coopBack">BACK TO SOLO</button></div>
 </div></div>
 
 <div id="map" class="overlay"><div class="card">
@@ -306,6 +312,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div class="row">
     <button class="chip" id="soundBtn2">SOUND</button>
     <button class="chip" id="musicBtn2">MUSIC</button>
+    <button class="chip fsBtn">FULL SCREEN</button>
   </div>
   <button class="btn alt" id="restartBtn">RESTART STAGE (-1 HEART)</button>
   <button class="btn alt" id="quitBtn">QUIT TO MENU (-1 HEART)</button>
@@ -764,7 +771,10 @@ function resize() {
   $('rotate').classList.toggle('show', portrait);
   if (portrait && state === 'play') pauseGame();
   const availH = H - SA.t - SA.b, availW = W - SA.l - SA.r;
-  FHpx = Math.max(100, Math.min(availH, availW * 0.48));
+  // TV / PC: no touch pad needed, so the field takes the full height
+  const tv = COOP || document.body.classList.contains('gp') || !matchMedia('(pointer:coarse)').matches;
+  document.body.classList.toggle('tv', tv);
+  FHpx = tv ? Math.max(100, Math.min(availH, availW - 2 * Math.max(190, availW * 0.16))) : Math.max(100, Math.min(availH, availW * 0.48));
   FWpx = FHpx * BW / BH;
   const sideW = (W - FWpx) / 2;
   FXpx = sideW; FYpx = SA.t + (availH - FHpx) / 2;
@@ -772,8 +782,11 @@ function resize() {
   fcv.width = Math.round(FWpx * DPR); fcv.height = Math.round(FHpx * DPR);
   const left = save.padLeft;               // pad on the left side?
   const A = $('panelA'), Bp = $('panelB');
-  const place = (el, isLeft) => Object.assign(el.style, { left: (isLeft ? 0 : FXpx + FWpx) + 'px', width: sideW + 'px', height: H + 'px',
-    paddingTop: (SA.t + 8) + 'px', paddingBottom: (SA.b + 8) + 'px', paddingLeft: (isLeft ? SA.l + 8 : 8) + 'px', paddingRight: (isLeft ? 8 : SA.r + 8) + 'px',
+  // on a TV everything around the field is scaled up so it reads from the couch
+  const z = tv ? clamp(Math.min(H / 480, W / 900), 1, 2.4) : 1;
+  document.documentElement.style.setProperty('--z', z.toFixed(3));
+  const place = (el, isLeft) => Object.assign(el.style, { zoom: z === 1 ? '' : String(z), left: (isLeft ? 0 : FXpx + FWpx) / z + 'px', width: sideW / z + 'px', height: H / z + 'px',
+    paddingTop: (SA.t + 8) / z + 'px', paddingBottom: (SA.b + 8) / z + 'px', paddingLeft: (isLeft ? SA.l + 8 : 8) / z + 'px', paddingRight: (isLeft ? 8 : SA.r + 8) / z + 'px',
     borderLeft: isLeft ? '0' : '4px solid #2a1a63', borderRight: isLeft ? '4px solid #2a1a63' : '0' });
   place(Bp, left); place(A, !left);
   $('handBtn').textContent = 'PAD: ' + (left ? 'LEFT' : 'RIGHT');
@@ -1312,7 +1325,7 @@ function startStage(d) {
   };
   G.ship = G.ships[0];
   if (n > 1) G.banner.small = `CO-OP x${n} · CATS ARE TOUGHER`;
-  save.inStage = d; persist();
+  save.inStage = d; persist(); keepAwake();
   maybeSchedulePortal();
   buildBg(C.w - 1);
   if (!COOP) tip('move');
@@ -2228,6 +2241,7 @@ window.addEventListener('keydown', e => {
   const use = k => { if (kbS) withShip(kbS, () => useItem(k)); };
   if (e.key === ' ' || e.key === 'b') use('bomb');
   if (e.key === '1') use('shield'); if (e.key === '2') use('nap'); if (e.key === '3') use('magnet');
+  if (e.key === 'f' || e.key === 'F') goFull(!isFS());
   if (e.key === 'Escape' || e.key === 'p') state === 'play' ? pauseGame() : resumeGame();
 });
 window.addEventListener('keyup', e => { keys[e.key] = false; });
@@ -2236,9 +2250,11 @@ $('playBtn').addEventListener('click', () => { unlockAudio(); startStage(save.un
 $('mapBtn').addEventListener('click', () => { unlockAudio(); showMap(0); });
 $('mapBack').addEventListener('click', () => { if (mapWorld) showMap(0); else goMenu(); });
 $('coopBtn').addEventListener('click', () => { unlockAudio(); enterCoop(); });
-$('coopStart').addEventListener('click', () => { if (!players.length) return; unlockAudio(); startStage(save.unlocked); });
+$('coopStart').addEventListener('click', () => { if (!players.length) return; unlockAudio(); goFull(true); startStage(save.unlocked); });
 $('coopMap').addEventListener('click', () => { unlockAudio(); showMap(0); });
-$('coopBack').addEventListener('click', () => { players = []; swapCampaign(false); goMenu(); });
+$('coopBack').addEventListener('click', () => { players = []; swapCampaign(false); goMenu(); resize(); });
+for (const el of document.querySelectorAll('.fsBtn')) el.addEventListener('click', () => { unlockAudio(); goFull(!isFS()); });
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { paintFS(); setTimeout(resize, 60); });
 $('dailyBtn').addEventListener('click', () => {
   unlockAudio();
   const y = new Date(Date.now() - 864e5).toDateString();
@@ -2280,7 +2296,7 @@ function tgl(k) { save[k] = !save[k]; persist(); vol(); refreshMenu(); unlockAud
 $('soundBtn').addEventListener('click', () => tgl('muted')); $('soundBtn2').addEventListener('click', () => tgl('muted'));
 $('musicBtn').addEventListener('click', () => tgl('music')); $('musicBtn2').addEventListener('click', () => tgl('music'));
 $('handBtn').addEventListener('click', () => { save.padLeft = !save.padLeft; persist(); resize(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); Music.stop(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); Music.stop(); } else if (state === 'play' || state === 'paused') keepAwake(); });
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 setInterval(() => { if (state === 'lobby') renderLobby(); if (state === 'out') updateOut(); if (state === 'menu') refreshMenu(); if (state !== 'play') renderPanel(); }, 1000);
@@ -2313,14 +2329,14 @@ function enterCoop() {
   if (save.inStage) { syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now(); save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist(); toast('A CO-OP STAGE WAS LEFT MID-WAY · -1 HEART'); }
   showLobby();
 }
-function showLobby() { state = 'lobby'; showOverlay('lobby'); renderLobby(); }
+function showLobby() { state = 'lobby'; showOverlay('lobby'); renderLobby(); resize(); paintFS(); }
 function joinPlayer(src) { if (players.length >= 4 || players.some(p => p.src === src)) return; players.push({ src }); SFX.meow(); unlockAudio(); renderLobby(); }
 function leavePlayer(src) { const i = players.findIndex(p => p.src === src); if (i < 0) return; players.splice(i, 1); SFX.pop(); renderLobby(); }
 function renderLobby() {
   syncHearts();
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0;
   $('pslots').innerHTML = [0, 1, 2, 3].map(i => { const p = players[i];
-    return p ? `<div class="pslot on" style="border-color:${PCOL[i]}"><b style="color:${PCOL[i]}">P${i + 1}</b><img src="${iconUrl['ship' + i]}"><span>${p.src === 'kb' ? 'KEYBOARD' : 'CONTROLLER ' + (p.src + 1)}</span></div>`
+    return p ? `<div class="pslot on" style="border-color:${PCOL[i]}"><b style="color:${PCOL[i]}">P${i + 1}</b><img src="${iconUrl['ship' + i]}"><span>${p.src === 'kb' ? 'KEYBOARD' : padName(p.src) + ' ' + (p.src + 1)}</span></div>`
       : `<div class="pslot"><b>P${i + 1}</b><span>PRESS A<br>TO JOIN</span></div>`; }).join('');
   const n = players.length, k = Math.max(0, n - 1);
   $('coopDiff').innerHTML = n === 0 ? `${pads} CONTROLLER${pads === 1 ? '' : 'S'} FOUND${pads ? '' : ' · PRESS ANY BUTTON ON ONE'}`
@@ -2329,6 +2345,30 @@ function renderLobby() {
   const d = save.unlocked;
   $('coopStart').textContent = save.hearts <= 0 ? 'WAITING FOR HEARTS' : !n ? 'JOIN FIRST' : d > 1 ? `CONTINUE ${worldOf(d)}-${stageOf(d)}` : 'START';
   $('coopStart').disabled = save.hearts <= 0 || !n;
+}
+/* full screen (PC, Android, iPad Safari) + keep the screen awake while playing */
+const fsEl = document.documentElement;
+const canFS = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFull(on = true) {
+  try {
+    if (on && !isFS()) { const r = (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl); if (r && r.catch) r.catch(() => {}); }
+    else if (!on && isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } catch (e) {}
+}
+function paintFS() { for (const el of document.querySelectorAll('.fsBtn')) { el.style.display = canFS ? '' : 'none'; el.textContent = isFS() ? 'EXIT FULL SCREEN' : 'FULL SCREEN'; } }
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+function padName(src) {
+  const gp = navigator.getGamepads && navigator.getGamepads()[src]; const id = gp ? gp.id : '';
+  return /stadia|18d1/i.test(id) ? 'STADIA' : /xbox|xinput|045e/i.test(id) ? 'XBOX' : /dualsense|dualshock|054c|playstation/i.test(id) ? 'PLAYSTATION' : /057e|pro controller|joy-con/i.test(id) ? 'SWITCH' : 'CONTROLLER';
+}
+/* controllers without the standard layout (some Stadia / generic Bluetooth pads): D-pad comes as a hat axis */
+function hatDir(gp) {
+  if (gp.mapping === 'standard') return null;
+  const v = gp.axes[9];
+  if (v === undefined || Math.abs(v) > 1.05) return null;   // resting hat reads ~1.29 or 3.29
+  return [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][Math.round((v + 1) / (2 / 7))] || null;
 }
 /* gamepads: Standard mapping. 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 9 START, 12-15 D-pad */
 const padPrev = {};
@@ -2340,7 +2380,8 @@ function padStick(src) {
   for (const gp of list) { if (!gp) continue;
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, bt = i => gp.buttons[i] && gp.buttons[i].pressed;
     x += Math.abs(ax) > 0.22 ? ax : 0; y += Math.abs(ay) > 0.22 ? ay : 0;
-    x += (bt(15) ? 1 : 0) - (bt(14) ? 1 : 0); y += (bt(13) ? 1 : 0) - (bt(12) ? 1 : 0); }
+    x += (bt(15) ? 1 : 0) - (bt(14) ? 1 : 0); y += (bt(13) ? 1 : 0) - (bt(12) ? 1 : 0);
+    const h = hatDir(gp); if (h) { x += h[0]; y += h[1]; } }
   return [clamp(x, -1, 1) * 1.25, clamp(y, -1, 1) * 1.25];
 }
 function activeLayer() {
@@ -2365,9 +2406,10 @@ function pollPads(dt) {
   navCD -= dt;
   const edge = {};
   gps.forEach((gp, i) => { if (!gp) return; gp.buttons.forEach((bt, j) => { const k = i + ':' + j, was = padPrev[k] === 'down' || padPrev[k] === 'held'; padPrev[k] = bt.pressed ? (was ? 'held' : 'down') : 'up'; if (padPrev[k] === 'down') { (edge[i] = edge[i] || []).push(j); } }); });
+  gps.forEach((gp, i) => { if (gp && gp.mapping !== 'standard' && edge[i] && edge[i].includes(11) && gp.buttons.length < 17) edge[i].push(9); });
   const hit = (i, j) => edge[i] && edge[i].includes(j);
   const anyHit = j => Object.keys(edge).some(i => edge[i].includes(j));
-  if (Object.keys(edge).length) { document.body.classList.add('gp'); unlockAudio(); }
+  if (Object.keys(edge).length) { if (!document.body.classList.contains('gp')) { document.body.classList.add('gp'); resize(); } unlockAudio(); }
   // ---- in a stage ----
   if (state === 'play' && G && G.ships) {
     gps.forEach((gp, i) => { if (!gp || !edge[i]) return;
@@ -2401,7 +2443,7 @@ function loop(now) {
   pollPads(dt); update(dt); render();
   requestAnimationFrame(loop);
 }
-buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel();
+buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS();
 requestAnimationFrame(loop);
 /* ---------------- install guide ---------------- */
 (() => {
