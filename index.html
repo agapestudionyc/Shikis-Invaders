@@ -163,6 +163,14 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
   box-shadow:0 0 0 3px var(--ink);transition:transform .3s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0)}
 .pulse{animation:pulse 1s infinite}
+button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infinite}
+#pslots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.pslot{border:3px dashed rgba(255,255,255,.3);padding:8px 4px;font-size:8px;line-height:1.6;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:.6}
+.pslot.on{border-style:solid;opacity:1;background:rgba(255,255,255,.06)}
+.pslot img{width:28px;image-rendering:pixelated}
+.pslot b{font-size:10px}
+#lives .pl{display:flex;align-items:center;gap:3px;font-size:7px}
+#lives .pl img{width:11px}
 @keyframes pulse{50%{transform:scale(1.06)}}
 </style>
 </head>
@@ -255,9 +263,21 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
     <button class="btn alt" id="mapBtn" style="min-width:120px">WORLDS</button>
     <button class="btn gold" id="dailyBtn" style="min-width:120px;display:none">DAILY TREAT</button>
   </div>
+  <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
   <div class="row"><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
   <p class="sm" id="menuStats"></p>
   <p class="sm" style="color:#ff9ec4">made with love, for Shiki</p>
+</div></div>
+
+<div id="lobby" class="overlay"><div class="card" style="max-width:560px">
+  <h2>CO-OP CAMPAIGN</h2>
+  <p class="sm">Plug in up to 4 controllers.<br>Press <b>A</b> to join · <b>B</b> to leave · keyboard: <b>SPACE</b></p>
+  <div id="pslots"></div>
+  <p class="sm" id="coopDiff"></p>
+  <div id="coopHearts"></div>
+  <div class="row"><button class="btn" id="coopStart">START</button><button class="btn alt" id="coopMap" style="min-width:110px">WORLDS</button></div>
+  <p class="sm">STICK / D-PAD move · ships shoot by themselves<br>X bomb · Y bubble · B nap · RB magnet · START pause</p>
+  <button class="chip" id="coopBack">BACK TO SOLO</button>
 </div></div>
 
 <div id="map" class="overlay"><div class="card">
@@ -344,12 +364,26 @@ let DPR = 1, W = 0, H = 0, FWpx = 0, FHpx = 0, FXpx = 0, FYpx = 0, SA = { t: 0, 
 let state = 'menu', G = null, clock = 0;
 
 /* ---------------- save ---------------- */
-const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bombs: 1, shield: 0, nap: 0, magnet: 0,
+const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bomb: 1, shield: 0, nap: 0, magnet: 0,
   kibble: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
 const save = freshSave();
 try { Object.assign(save, JSON.parse(localStorage.getItem('shiki8') || '{}')); } catch (e) {}
 if (!save.tips) save.tips = {};
+/* old saves kept earned bombs in 'bombs', which the item button never read: move them over once */
+if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
 function persist() { try { localStorage.setItem('shiki8', JSON.stringify(save)); } catch (e) {} }
+/* two campaigns in one save: solo (hers) and co-op (TV). the inactive one lives in save.altCamp */
+const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins'];
+let COOP = false;
+function swapCampaign(toCoop) {
+  if (COOP === toCoop) return;
+  const cur = {}; for (const k of CAMP_KEYS) cur[k] = save[k];
+  let other = save.altCamp;
+  if (!other) { const f = freshSave(); other = {}; for (const k of CAMP_KEYS) other[k] = f[k]; other.heartT = Date.now(); }
+  for (const k of CAMP_KEYS) save[k] = other[k];
+  save.altCamp = cur; save.mode = toCoop ? 'coop' : 'solo'; COOP = toCoop; persist();
+}
+if (save.mode === 'coop') { COOP = true; swapCampaign(false); }
 function syncHearts() {
   const now = Date.now();
   if (save.hearts >= MAXH) { save.heartT = now; return; }
@@ -526,10 +560,12 @@ const SHIP_ROWS = [
   r('.', 'kkkkk', 'kkk', 'kkkkk', '.'),
 ];
 let SPR = {};
+const PCOL = ['#ff4f97', '#38d6ff', '#ffd84a', '#5fd36d'];
 function buildSprites() {
   const P = { k: K, P: '#ff4f97', w: '#ffe6f1', y: '#ffd84a', o: '#ff8a3a', c: '#7fd4ff', b: '#8a5230', B: '#b07040', g: '#5fd36d', l: '#b8ffb0',
     r: '#ff3d6e', W: '#ffffff', z: '#ffffff', s: '#c0c8d8', a: '#7dff5a', A: '#c8ff9a' };
   SPR.ship = mk(SHIP_ROWS, P);
+  PCOL.forEach((c, i) => { SPR['ship' + i] = mk(SHIP_ROWS, Object.assign({}, P, { P: c })); });
   SPR.fishB = mk(['.c.', 'ccc', 'ckc', 'ccc', '.c.', 'c.c'], { c: '#7fd4ff', k: K });
   SPR.fishY = mk(['.y.', 'yyy', 'yky', '.y.', 'y.y'], { y: '#ffd84a', k: K });
   const PP = { k: '#2a1408', b: '#8a5230', h: '#c98a4e', d: '#5c3418', W: '#ffffff', e: '#1a0f26' };
@@ -808,6 +844,7 @@ SFX.gulp = () => { tone(200, 0.15, 'sine', 0.12, 80); tone(140, 0.2, 'sine', 0.1
 
 function maybeSchedulePortal() {
   const C = G.C;
+  if (COOP) { G.portalAt = 0; return; }
   if (/[?&]portal/.test(location.search)) { G.portalAt = 4; return; }
   G.portalAt = (C.d >= 3 && !C.boss && rand() < 0.12) ? rand(25, 95) : 0;
 }
@@ -855,7 +892,7 @@ function exitSecret() {
   g.secret = null; g.ship.inv = 2.5; g.ship.alive = true;
   if (win) {
     save.hearts = MAXH; save.heartT = Date.now(); g.lives = 3;
-    for (const k of ['bomb', 'shield', 'nap', 'magnet']) { const key = k === 'bomb' ? 'bombs' : k; save[key] = Math.min(5, (save[key] || 0) + 1); }
+    for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(5, (save[k] || 0) + 1);
     save.secretWins = (save.secretWins || 0) + 1; g.score += 5000;
     g.banner = { t: 3, big: 'SECRET CLEARED!', small: 'FULL HEARTS + LIVES + ITEMS' };
   } else {
@@ -1262,19 +1299,23 @@ function startStage(d) {
   if (save.hearts <= 0) { showOut(); return; }
   const C = config(d);
   save.weapon = 'fish'; save.wlvl = 1;
+  const n = COOP ? Math.max(1, players.length) : 1;
+  coopScale(C, n);
   G = {
     d, C, score: 0, time: 0, shake: 0, flash: 0, heartsLost: 0, lives: 3, superT: 0,
-    ship: { x: BW / 2, y: BH - 26, tx: BW / 2, ty: BH - 26, inv: 2, alive: true, fireT: 0.4 },
+    ship: null, ships: Array.from({ length: n }, (_, i) => { const x = BW / 2 + (i - (n - 1) / 2) * 34; return { id: i, src: COOP ? players[i] && players[i].src : 'solo', x, y: BH - 26, tx: x, ty: BH - 26, inv: 2, alive: true, fireT: 0.4 + i * 0.05, lives: 3, weapon: 'fish', wlvl: 1, superT: 0, beam: null, downT: 0 }; }),
     bullets: [], cats: [], rocks: [], shots: [], drops: [], parts: [], timers: [], puddles: [],
     form: null, ring: null, boss: null, roomba: null, roombaT: rand(14, 22), pendingRocks: 0,
     waveI: -1, phase: 0, pwave: 0, waveDelay: 0.3, banner: { t: 2.4, big: C.boss ? `STAGE ${C.w}-5` : `STAGE ${C.w}-${C.s}`, small: C.boss ? '5 PHASES. THEN THE BOSS' : stageName(d) + ' - 5 PHASES' },
     fireT: 2.2, diveT: C.dive, combo: 0, comboT: 0,
     eff: { shield: 0, nap: 0, magnet: 0 }, tip: null, tipQ: [], tipScan: 1, tipGap: 2.6, psy: 0, glitchT: rand(3, 6), glitch: 0, deadT: 0, done: false,
   };
+  G.ship = G.ships[0];
+  if (n > 1) G.banner.small = `CO-OP x${n} · CATS ARE TOUGHER`;
   save.inStage = d; persist();
   maybeSchedulePortal();
   buildBg(C.w - 1);
-  tip('move');
+  if (!COOP) tip('move');
   state = 'play';
   showOverlay(null);
   Music.start(stageTrack(), C.mut >= 2 && !C.boss ? -3 : 0);
@@ -1332,7 +1373,7 @@ function waveMeteor() {
 
 function waveElite() {
   const C = G.C, d = G.d, n = C.boss ? 1 : Math.min(1 + Math.floor((d - 1) / 12), 3);
-  for (let i = 0; i < n; i++) G.cats.push(newCat(i, { big: true, maxhp: 22 + d * 2.2 + C.hp * 6, armor: false, bub: 0, dodge: false, hp: 22 + d * 2.2 + C.hp * 6, mode: 'bounce', x: BW * (i + 1) / (n + 1), y: -20 - i * 20, vx: (i % 2 ? -1 : 1) * (18 + d * 0.4), vy: 14, spray: rand(1.5, 2.5) }));
+  for (let i = 0; i < n; i++) G.cats.push(newCat(i, { big: true, maxhp: (22 + d * 2.2 + C.hp * 6) * (C.cm || 1), armor: false, bub: 0, dodge: false, hp: (22 + d * 2.2 + C.hp * 6) * (C.cm || 1), mode: 'bounce', x: BW * (i + 1) / (n + 1), y: -20 - i * 20, vx: (i % 2 ? -1 : 1) * (18 + d * 0.4), vy: 14, spray: rand(1.5, 2.5) }));
   const esc = Math.min(4 + Math.floor(d / 6), 10);
   for (let i = 0; i < esc; i++) { const a = rand(0.3, 2.8), sp = 26 + d * 0.9; G.cats.push(newCat(i, { mode: 'bounce', x: rand(20, BW - 20), y: -30 - i * 14, vx: Math.cos(a) * sp * (rand() < 0.5 ? 1 : -1), vy: Math.abs(Math.sin(a) * sp) + 8 })); }
 }
@@ -1354,7 +1395,7 @@ function podPos(B, i) {
   return [B.x + POD_OFF[i][0], B.y + POD_OFF[i][1] + Math.sin(B.t * 3 + i) * 2];
 }
 function raiseShield(B, first) {
-  const C = G.C, hp = Math.round((10 + C.d * 0.3) * (1 + Math.min(B.cycle, 6) * 0.05));
+  const C = G.C, hp = Math.round((10 + C.d * 0.3) * (1 + Math.min(B.cycle, 6) * 0.05) * (C.cm || 1));
   B.pods = [0, 1, 2].map(i => ({ i, hp, max: hp, dead: false, rev: 0, flash: 0, fireT: rand(2, 4) }));
   B.exposeT = 0;
   if (!first) { B.cycle++; G.banner = { t: 1.2, big: 'SHIELD UP', small: '' }; SFX.bonk(); }
@@ -1399,7 +1440,7 @@ function updatePods(B, dt) {
       if (G.C.w >= 3) { pd.rev -= dt; if (pd.rev <= 0) { pd.dead = false; pd.hp = pd.max; const [x, y] = podPos(B, pd.i); floatText(x, y - 8, 'REVIVED', '#ff9ec4'); SFX.bonk(); } }
       continue;
     }
-    if (G.C.w >= 7 && G.ship.alive && !B.stunT) { pd.fireT -= dt * timeScale(); if (pd.fireT <= 0) { pd.fireT = rand(2.2, 3.6); const [x, y] = podPos(B, pd.i), s = G.ship, dd = Math.hypot(s.x - x, s.y - y) || 1, sp = G.C.shotSp * 0.9; shot('fur', x, y + 4, (s.x - x) / dd * sp, (s.y - y) / dd * sp); } }
+    if (G.C.w >= 7 && anyAlive() && !B.stunT) { pd.fireT -= dt * timeScale(); if (pd.fireT <= 0) { pd.fireT = rand(2.2, 3.6); const [x, y] = podPos(B, pd.i), s = aimShip(), dd = Math.hypot(s.x - x, s.y - y) || 1, sp = G.C.shotSp * 0.9; shot('fur', x, y + 4, (s.x - x) / dd * sp, (s.y - y) / dd * sp); } }
   }
 }
 function bossAttack(B) {
@@ -1412,7 +1453,7 @@ function bossAttack(B) {
   const kindA = B.mut >= 3 || crazy ? 'acid' : 'fur';
   if (p === 0) { const k = 5 + Math.floor(rage * 4) + (B.phase === 2 ? 2 : 0); for (let i = 0; i < k; i++) { const a = Math.PI / 2 + (i - (k - 1) / 2) * 0.2; shot(kindA, mx, my, Math.cos(a) * sp, Math.sin(a) * sp); } }
   else if (p === 1) { const k = 6 + Math.floor(rage * 6); for (let i = 0; i < k; i++) G.timers.push({ t: i * 0.13, fn: () => shot('poop', rand(10, BW - 10), -6, 0, sp * rand(0.9, 1.2)) }); }
-  else if (p === 2) { for (let i = 0; i < 3 + Math.floor(rage * 3); i++) G.timers.push({ t: i * 0.17, fn: () => { if (!G.boss) return; const s = G.ship, dx = s.x - G.boss.x, dy = s.y - my, dd = Math.hypot(dx, dy) || 1; shot(kindA, G.boss.x, my, dx / dd * sp * 1.2, dy / dd * sp * 1.2); } }); }
+  else if (p === 2) { for (let i = 0; i < 3 + Math.floor(rage * 3); i++) G.timers.push({ t: i * 0.17, fn: () => { if (!G.boss) return; const s = aimShip(), dx = s.x - G.boss.x, dy = s.y - my, dd = Math.hypot(dx, dy) || 1; shot(kindA, G.boss.x, my, dx / dd * sp * 1.2, dy / dd * sp * 1.2); } }); }
   else if (p === 3) { const k = crazy ? 20 : 14, off = rand(TAU); for (let i = 0; i < k; i++) { const a = off + i / k * TAU; shot(i % 2 ? 'acid' : 'fur', mx, B.y, Math.cos(a) * sp * 0.7, Math.sin(a) * sp * 0.7); } }
   else if (p === 4) { for (let i = 0; i < 10; i++) G.timers.push({ t: i * 0.07, fn: () => { if (!G.boss) return; const a = 0.4 + i / 10 * 2.3; shot('acid', G.boss.x, G.boss.y + 14, Math.cos(a) * sp, Math.sin(a) * sp); } }); }
   else { for (let i = 0; i < 24; i++) G.timers.push({ t: i * 0.05, fn: () => { if (!G.boss) return; const a = i * 0.55 + G.time; shot(i % 3 ? 'acid' : 'fur', G.boss.x, G.boss.y, Math.cos(a) * sp * 0.8, Math.sin(a) * sp * 0.8); } }); }
@@ -1436,7 +1477,7 @@ function updateBoss(dt) {
   const spd = (0.5 + rage * 0.5) * (B.phase === 2 ? 1.4 : 1) * (B.exposeT > 0 ? 0.5 : 0.75);
   B.x = BW / 2 + Math.sin(B.t * spd) * 72;
   B.y = B.ty + Math.sin(B.t * 1.3) * 8 + (B.final && B.phase === 2 ? Math.sin(B.t * 3.1) * 10 : 0);
-  if (!G.ship.alive) return;
+  if (!anyAlive()) return;
   B.atkT -= dt * timeScale(); if (B.atkT <= 0) bossAttack(B);
   if (B.phase === 1 && B.hp <= B.maxhp * 0.5) bossTransform(B);
   if (B.final && B.phase === 2 && rand() < dt * 0.4) SFX.growl();
@@ -1511,7 +1552,9 @@ function hurtPlayer() {
   G.shake = 0.5; G.flash = 0.25; SFX.hurt();
   for (let i = 0; i < 30; i++) part('px', s.x, s.y, rand(-110, 110), rand(-110, 70), rand(0.4, 0.9), rand() < 0.5 ? '#ff4f97' : '#ffe6f1');
   if (G.lives <= 0) {
-    s.alive = false; G.deadT = 1.8; SFX.over(); Music.stop();
+    s.alive = false;
+    if (anyAlive()) { s.downT = 20; floatText(s.x, s.y - 14, `P${s.id + 1} DOWN!`, PCOL[s.id]); renderPanel(); return; }
+    G.deadT = 1.8; SFX.over(); Music.stop();
     syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now();
     save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist();
   }
@@ -1556,7 +1599,7 @@ function collect(dr) {
   const s = G.ship;
   if (dr.kind === 'kibble') {
     save.kibble++; G.score += 5; SFX.kib();
-    if (save.kibble >= KIBBLE_PER_BOMB) { save.kibble = 0; if (save.bombs < 5) save.bombs++; floatText(s.x, s.y - 16, '+1 BOMB!', '#b8ffb0'); SFX.power(); }
+    if (save.kibble >= KIBBLE_PER_BOMB) { save.kibble = 0; if ((save.bomb || 0) < 5) save.bomb = (save.bomb || 0) + 1; floatText(s.x, s.y - 16, '+1 BOMB!', '#b8ffb0'); SFX.power(); }
   } else if (dr.kind === 'gift') {
     const w = giftWeapon(dr);
     if (w === save.weapon) powerUp('POWER UP!');
@@ -1590,34 +1633,39 @@ function update(dt) {
   if (g.psy > 0 && g.psy < 1) g.psy = Math.min(1, g.psy + dt * 0.4);
   const edt = dt * timeScale();
   for (let i = g.timers.length - 1; i >= 0; i--) { const tm = g.timers[i]; if (!tm) continue; tm.t -= edt; if (tm.t <= 0) { g.timers.splice(i, 1); tm.fn(); } }
-  updateShip(dt);
-  if (!g.done && g.ship.alive && g.cats.length === 0 && g.rocks.length === 0 && !g.boss && g.pendingRocks <= 0) {
+  for (const sh of g.ships) withShip(sh, () => {
+    updateShip(dt);
+    if (G.superT > 0) { G.superT -= dt; if (G.superT <= 0) endSuper('POWER RESET'); }
+    if (!sh.alive && sh.downT > 0 && anyAlive()) { sh.downT -= dt; if (sh.downT <= 0) reviveShip(sh); }
+  });
+  if (!g.done && anyAlive() && g.cats.length === 0 && g.rocks.length === 0 && !g.boss && g.pendingRocks <= 0) {
     g.waveDelay -= dt;
     if (g.waveDelay <= 0) { g.waveDelay = 1.4; nextWave(); }
   }
   updateForm(edt); updateCats(edt); updateRocks(edt); updateBoss(dt); updateRoomba(dt);
   enemyFire(edt);
   updateBullets(dt); updateShots(edt); updateDrops(dt); updateParts(dt);
-  if (g.superT > 0) { g.superT -= dt; if (g.superT <= 0) endSuper('POWER RESET'); }
   if (g.comboT > 0) g.comboT -= dt;
-  if (g.ship.alive && !g.done) updateTips(dt);
-  if (!g.ship.alive) { g.deadT -= dt; if (g.deadT <= 0) showOut(); }
+  if (!COOP && g.ship.alive && !g.done) updateTips(dt);
+  if (!anyAlive()) { g.deadT -= dt; if (g.deadT <= 0) showOut(); }
   if (g.C.candy) { g.glitchT -= dt; if (g.glitchT <= 0) { g.glitchT = rand(2.5, 6); g.glitch = 0.15; } if (g.glitch > 0) g.glitch -= dt; }
   if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) renderPanel();
 }
 const keys = {};
 function updateShip(dt) {
   const s = G.ship;
-  const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  let kx = 0, ky = 0;
+  if (s.src === 'solo' || s.src === 'kb') { kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0); ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0); }
+  const [px, py] = padStick(s.src === 'solo' ? 'any' : s.src); kx = clamp(kx + px, -1, 1); ky = clamp(ky + py, -1, 1);
   s.tx = clamp(s.tx + kx * 150 * dt, 8, BW - 8); s.ty = clamp(s.ty + ky * 150 * dt, SHIP_MINY, SHIP_MAXY);
   s.x += (s.tx - s.x) * Math.min(1, dt * 24); s.y += (s.ty - s.y) * Math.min(1, dt * 24);
   s.inv = Math.max(0, s.inv - dt);
-  G.beam = null;
+  s.beam = null;
   if (!s.alive || G.done) return;
   const sup = G.superT > 0, L = sup ? 6 : save.wlvl;
   if (save.weapon === 'laser') {
     const w = 1 + L, dps = 8 + L * 4;
-    G.beam = { x: s.x, y: s.y - 7, w };
+    s.beam = { x: s.x, y: s.y - 7, w };
     for (const c of G.cats) if (!c.dead && c.y > -6 && c.y < s.y && Math.abs(c.x - s.x) < 6 + w / 2) { c.acc = (c.acc || 0) + dps * dt; if (c.acc >= 1) { const d = Math.floor(c.acc); c.acc -= d; damageCat(c, d); } }
     for (const rk of G.rocks) if (rk.y < s.y && Math.abs(rk.x - s.x) < rk.rad + w / 2) { rk.acc = (rk.acc || 0) + dps * dt; if (rk.acc >= 1) { rk.hp -= Math.floor(rk.acc); rk.acc %= 1; } }
     const B = G.boss;
@@ -1654,12 +1702,12 @@ function updateForm(dt) {
   if (f.dir > 0 && maxx + 8 > BW - 4) { f.x -= maxx + 8 - (BW - 4); f.dir = -1; if (maxy < 120) f.drop += 4; }
   else if (f.dir < 0 && minx - 8 < 4) { f.x += 4 - (minx - 8); f.dir = 1; if (maxy < 120) f.drop += 4; }
   if (f.drop > 0) { const d = Math.min(f.drop, dt * 30); f.y += d; f.drop -= d; }
-  if (G.C.dive && G.ship.alive) {
+  if (G.C.dive && anyAlive()) {
     G.diveT -= dt;
     if (G.diveT <= 0) {
       G.diveT = G.C.dive * rand(0.6, 1.3);
       const cand = G.cats.filter(c => c.mode === 'form' && !c.dead);
-      if (cand.length) { const c = cand[irand(0, cand.length - 1)]; c.mode = 'dive'; c.dt2 = 0; c.dd = G.ship.x > c.x ? 1 : -1; c.band = true; G.C.mut >= 2 ? SFX.growl() : SFX.hiss(); }
+      if (cand.length) { const c = cand[irand(0, cand.length - 1)]; c.mode = 'dive'; c.dt2 = 0; c.tgt = aimShip(); c.dd = c.tgt.x > c.x ? 1 : -1; c.band = true; G.C.mut >= 2 ? SFX.growl() : SFX.hiss(); }
     }
   }
 }
@@ -1674,7 +1722,7 @@ function updateCats(dt) {
     if (c.blinkT <= 0) { c.blinkT = rand(2, 5); c.blink = 0.14; }
     if (c.regen === undefined) c.regen = G.C.regen && !c.big ? c.hp : 0;
     if (c.regen) { c.hitT += dt; if (c.hitT > 2.5 && c.hp < c.regen) { c.hp++; c.hitT = 1.5; part('heart', c.x, c.y - 6, 0, -20, 0.4); } }
-    if (c.big && c.y > 10 && s.alive) { c.spray -= dt; if (c.spray <= 0) { c.spray = Math.max(1.1, 2.6 - G.d * 0.03); c.throwT = 0.4; const C = G.C; for (const a of [-0.35, -0.12, 0.12, 0.35]) shot(C.acid ? 'acid' : 'fur', c.x + a * 20, c.y + 12, Math.sin(a) * C.shotSp, Math.cos(a) * C.shotSp); } }
+    if (c.big && c.y > 10 && anyAlive()) { c.spray -= dt; if (c.spray <= 0) { c.spray = Math.max(1.1, 2.6 - G.d * 0.03); c.throwT = 0.4; const C = G.C; for (const a of [-0.35, -0.12, 0.12, 0.35]) shot(C.acid ? 'acid' : 'fur', c.x + a * 20, c.y + 12, Math.sin(a) * C.shotSp, Math.cos(a) * C.shotSp); } }
     if (c.dodge) {
       c.dcd -= dt;
       if (c.dcd <= 0 && c.y > 6) for (const bl of G.bullets) { const dy = c.y - bl.y; if (dy < -2 && dy > -44 && Math.abs(bl.x - (c.x)) < 7) { c.dv = (c.x < BW / 2 ? 1 : -1) * 16; c.dcd = 1.3; part('px', c.x, c.y, -c.dv * 3, 0, 0.25, '#ffffff'); break; } }
@@ -1704,7 +1752,7 @@ function updateCats(dt) {
       case 'ring': { const a = ring.a + c.idx / ring.n * TAU, rr = 40 + Math.sin(G.time * 1.6) * 8; c.x = ring.cx + Math.cos(a) * rr * 1.4; c.y = ring.cy + Math.sin(a) * rr * 0.9; break; }
       case 'dive': {
         c.dt2 += dt; c.y += (70 + G.d * 1.2) * dt;
-        const pull = clamp((s.x - c.x) * 1.2, -60, 60);
+        const ts = c.tgt && c.tgt.alive ? c.tgt : s, pull = clamp((ts.x - c.x) * 1.2, -60, 60);
         c.x = clamp(c.x + (Math.sin(c.dt2 * 3) * 50 * c.dd + pull * Math.min(1, c.dt2)) * dt, 6, BW - 6);
         if (c.y > BH + 14) { c.mode = G.form ? 'return' : 'bounce'; c.y = -14; c.band = false; c.vx = 30; c.vy = 20; }
         break;
@@ -1718,7 +1766,7 @@ function updateCats(dt) {
     if (c.ox && c.mode !== 'bounce' && c.mode !== 'dive' && c.mode !== 'return') c.x = clamp(c.x + c.ox, 6, BW - 6);
     else if (c.ox && c.mode === 'bounce') { c.x = clamp(c.x + c.ox, 8, BW - 8); c.ox = 0; }
     const hr = c.big ? 16 : 9;
-    if (s.alive && c.y > 0 && Math.abs(c.x - s.x) < hr && Math.abs(c.y - s.y) < hr) { hurtPlayer(); damageCat(c, 3); }
+    for (const ps of G.ships) if (!c.dead && ps.alive && c.y > 0 && Math.abs(c.x - ps.x) < hr && Math.abs(c.y - ps.y) < hr) { withShip(ps, hurtPlayer); damageCat(c, 3); }
   }
   G.cats = G.cats.filter(c => !c.dead);
   if (G.ring && !G.cats.some(c => c.mode === 'ring')) G.ring = null;
@@ -1735,7 +1783,7 @@ function updateRocks(dt) {
       if (rand() < 0.5) dropItem('kibble', rk.x, rk.y);
       continue;
     }
-    if (s.alive && Math.hypot(rk.x - s.x, rk.y - s.y) < rk.rad + 4) { hurtPlayer(); rk.hp -= 3; }
+    for (const ps of G.ships) if (ps.alive && Math.hypot(rk.x - ps.x, rk.y - ps.y) < rk.rad + 4) { withShip(ps, hurtPlayer); rk.hp -= 3; }
     if (rk.y > BH + 16) continue;
     out.push(rk);
   }
@@ -1757,19 +1805,19 @@ function hitRoomba() {
   SFX.meow(); G.roomba = null;
 }
 function enemyFire(dt) {
-  if (!G.ship.alive || G.done || (G.banner && G.banner.t > 1.6)) return;
+  if (!anyAlive() || G.done || (G.banner && G.banner.t > 1.6)) return;
   G.fireT -= dt; if (G.fireT > 0) return;
   G.fireT = G.C.fire * rand(0.5, 1.4);
   if (G.shots.length >= G.C.maxShots) return;
   const list = G.cats.filter(c => c.y > 4 && c.y < 140 && (c.mode === 'form' || c.mode === 'bounce' || c.mode === 'ring' || c.mode === 'dive'));
   if (!list.length) return;
-  const c = rand() < 0.35 ? list.reduce((a, bb) => Math.abs(bb.x - G.ship.x) < Math.abs(a.x - G.ship.x) ? bb : a) : list[irand(0, list.length - 1)];
+  const tg = aimShip(), c = rand() < 0.35 ? list.reduce((a, bb) => Math.abs(bb.x - tg.x) < Math.abs(a.x - tg.x) ? bb : a) : list[irand(0, list.length - 1)];
   c.throwT = 0.3;
   const C = G.C;
   if (C.mut >= 3 && rand() < 0.3) SFX.hiss();
   if (rand() < C.poop) { shot('poop', c.x, c.y + 6, 0, C.shotSp * 1.15); return; }
   let vx = 0, vy = C.shotSp;
-  if (rand() < C.aim) { const dx = G.ship.x - c.x, dy = G.ship.y - c.y, d = Math.hypot(dx, dy) || 1; vx = dx / d * C.shotSp; vy = dy / d * C.shotSp; }
+  if (rand() < C.aim) { const dx = tg.x - c.x, dy = tg.y - c.y, d = Math.hypot(dx, dy) || 1; vx = dx / d * C.shotSp; vy = dy / d * C.shotSp; }
   shot('fur', c.x, c.y + 6, vx, vy);
 }
 function updateBullets(dt) {
@@ -1793,9 +1841,10 @@ function updateShots(dt) {
     sh.t += dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt;
     if (sh.kind === 'acid') { sh.vy += 14 * dt; if (rand() < dt * 8) part('px', sh.x, sh.y + 2, rand(-4, 4), 10, 0.4, '#7dff5a'); }
     const shR = G.eff.shield > 0 ? 11 : 2.5;
-    if (s.alive && Math.abs(sh.x - s.x) < sh.r + shR && Math.abs(sh.y - s.y) < sh.r + shR + 0.5) {
+    const hitS = G.ships.find(ps => ps.alive && Math.abs(sh.x - ps.x) < sh.r + shR && Math.abs(sh.y - ps.y) < sh.r + shR + 0.5);
+    if (hitS) {
       sh.dead = true;
-      if (G.eff.shield > 0) { part('px', sh.x, sh.y, 0, -20, 0.3, '#9fe8ff'); SFX.pop(); } else hurtPlayer();
+      if (G.eff.shield > 0) { part('px', sh.x, sh.y, 0, -20, 0.3, '#9fe8ff'); SFX.pop(); } else withShip(hitS, hurtPlayer);
       continue;
     }
     if (sh.y > BH + 6 || sh.y < -30 || sh.x < -10 || sh.x > BW + 10) { if (sh.kind === 'acid' && sh.y > BH) G.puddles.push({ x: sh.x, t: 1.5 }); sh.dead = true; }
@@ -1808,9 +1857,10 @@ function updateDrops(dt) {
   const s = G.ship;
   for (const dr of G.drops) {
     dr.t += dt; dr.y += dr.vy * dt; dr.x += (dr.vx || 0) * dt; if (dr.vx) dr.vx *= 0.97;
-    const d = Math.hypot(dr.x - s.x, dr.y - s.y);
-    if (s.alive && (G.eff.magnet > 0 ? d < 90 : (dr.kind === 'kibble' && d < 16))) { dr.x += (s.x - dr.x) * dt * 6; dr.y += (s.y - dr.y) * dt * 6; }
-    if (s.alive && d < 10) { dr.dead = true; collect(dr); continue; }
+    let ns = null, d = 1e9;
+    for (const ps of G.ships) { if (!ps.alive) continue; const dd = Math.hypot(dr.x - ps.x, dr.y - ps.y); if (dd < d) { d = dd; ns = ps; } }
+    if (ns && (G.eff.magnet > 0 ? d < 90 : (dr.kind === 'kibble' && d < 16))) { dr.x += (ns.x - dr.x) * dt * 6; dr.y += (ns.y - dr.y) * dt * 6; }
+    if (ns && d < 10) { dr.dead = true; withShip(ns, () => collect(dr)); continue; }
     if (dr.y > BH + 10) dr.dead = true;
   }
   G.drops = G.drops.filter(dr => !dr.dead);
@@ -1896,8 +1946,8 @@ function drawGame() {
     if (c.dodge && Math.floor(clock * 3 + (c.c || 0)) % 2) { b.fillStyle = '#7dfcff'; b.fillRect(Math.round(c.x) - 9, Math.round(c.y) + 1, 2, 1); b.fillRect(Math.round(c.x) + 8, Math.round(c.y) + 1, 2, 1); }
   }
   if (g.boss) drawBoss(g.boss);
-  if (g.beam && g.ship.alive) {
-    const bm = g.beam;
+  for (const ps of g.ships) if (ps.beam && ps.alive) {
+    const bm = ps.beam;
     b.fillStyle = 'rgba(255,61,110,.35)'; b.fillRect(Math.round(bm.x - bm.w / 2 - 1), 0, bm.w + 2, bm.y);
     b.fillStyle = Math.floor(clock * 30) % 2 ? '#ff3d6e' : '#ff7a9a'; b.fillRect(Math.round(bm.x - bm.w / 2), 0, bm.w, bm.y);
     b.fillStyle = '#ffffff'; b.fillRect(Math.round(bm.x - 0.5), 0, 1, bm.y);
@@ -1925,19 +1975,23 @@ function drawGame() {
       blitC(furSprite(sh.col, f), sh.x, sh.y);
     }
   }
-  const s = g.ship;
   drawPortal();
-  if (g.superT > 0 && s.alive && (g.superT > 3 || Math.floor(clock * 8) % 2)) {
+  for (const s of g.ships) {
+  const sT = s === g.ship ? g.superT : s.superT, multi = g.ships.length > 1;
+  if (!s.alive) { if (multi && s.downT > 0 && anyAlive()) { b.globalAlpha = 0.35; blitC(SPR['ship' + s.id], s.x, s.y); b.globalAlpha = 1; text(`P${s.id + 1} ${Math.ceil(s.downT)}`, s.x, s.y + 9, PCOL[s.id], 1, 'center'); } continue; }
+  if (sT > 0 && (sT > 3 || Math.floor(clock * 8) % 2)) {
     for (let k = 0; k < 6; k++) { const a = clock * 6 + k * TAU / 6; b.fillStyle = k % 2 ? '#ffd84a' : '#ff4f97'; b.fillRect(Math.round(s.x + Math.cos(a) * 10), Math.round(s.y + Math.sin(a) * 10), 2, 2); }
-    text('SUPER ' + Math.ceil(g.superT), s.x, s.y + 9, '#ffd84a', 1, 'center');
-  }
-  if (s.alive && !(s.inv > 0 && Math.floor(s.inv * 12) % 2)) {
-    blitC(SPR.ship, s.x, s.y);
+    text('SUPER ' + Math.ceil(sT), s.x, s.y + 9, '#ffd84a', 1, 'center');
+  } else if (multi) { const lv = s === g.ship ? save.wlvl : s.wlvl; for (let k = 0; k < 5; k++) { b.fillStyle = k < lv ? PCOL[s.id] : 'rgba(255,255,255,.25)'; b.fillRect(Math.round(s.x) - 5 + k * 2, Math.round(s.y) + 10, 1, 1); } }
+  if (multi) text('P' + (s.id + 1), s.x, s.y - 14, PCOL[s.id], 1, 'center');
+  if (!(s.inv > 0 && Math.floor(s.inv * 12) % 2)) {
+    blitC(multi ? SPR['ship' + s.id] : SPR.ship, s.x, s.y);
     b.fillStyle = Math.floor(clock * 20) % 2 ? '#ffd84a' : '#ff8a3a';
     b.fillRect(Math.round(s.x) - 1, Math.round(s.y) + 6, 3, 2 + Math.floor(clock * 20) % 2);
     if (g.eff.shield > 0 && !(g.eff.shield < 1.5 && Math.floor(clock * 10) % 2)) {
       for (let a = 0; a < 48; a++) { b.fillStyle = a % 3 ? '#9fe8ff' : '#ffffff'; b.fillRect(Math.round(s.x + Math.cos(a / 48 * TAU + clock) * 11), Math.round(s.y + Math.sin(a / 48 * TAU + clock) * 11), 1, 1); }
     }
+  }
   }
   drawParts();
   if (g.eff.nap > 0) { b.fillStyle = 'rgba(80,60,160,.18)'; b.fillRect(0, 0, BW, BH); }
@@ -2041,6 +2095,7 @@ function drawAttract() {
    ===================================================================== */
 const iconUrl = {};
 function buildPanelStatic() {
+  for (let i = 0; i < 4; i++) iconUrl['ship' + i] = bigUrl(SPR['ship' + i]);
   for (const k of ['heart', 'life', 'item_bomb', 'item_shield', 'item_nap', 'item_magnet', 'weap_fish', 'weap_sardine', 'weap_laser']) iconUrl[k] = bigUrl(SPR[k]);
   $('items').innerHTML = ['bomb', 'shield', 'nap', 'magnet'].map(k => `<button class="item" id="it_${k}" data-k="${k}"><img class="px" src="${iconUrl['item_' + k]}"><b></b></button>`).join('');
   for (const el of document.querySelectorAll('.item')) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useItem(el.dataset.k); });
@@ -2049,7 +2104,10 @@ const lastItems = {};
 function renderPanel() {
   syncHearts();
   const hh = Array.from({ length: MAXH }, (_, i) => `<img class="px ${i < save.hearts ? '' : 'empty'}" src="${iconUrl.heart}">`).join('');
-  const lv = G ? G.lives : 3, lh = Array.from({ length: 3 }, (_, i) => `<img class="px ${i < lv ? '' : 'empty'}" src="${iconUrl.life}">`).join('');
+  const lv = G ? (G.ships && G.ships.length > 1 ? G.ships.map(s => s.alive ? (s === G.ship ? G.lives : s.lives) : 0).join(',') : String(G.lives)) : '3';
+  const lrow = n => Array.from({ length: 3 }, (_, i) => `<img class="px ${i < n ? '' : 'empty'}" src="${iconUrl.life}">`).join('');
+  const lh = lv.includes(',') ? lv.split(',').map((n, i) => `<div class="pl"><b style="color:${PCOL[i]}">P${i + 1}</b>${lrow(+n)}</div>`).join('') : lrow(+lv);
+  $('weap').style.display = G && G.ships && G.ships.length > 1 ? 'none' : '';
   if ($('lives').dataset.v !== String(lv)) { $('lives').innerHTML = lh; $('lives').dataset.v = String(lv); }
   $('lives').parentNode.style.visibility = G ? 'visible' : 'hidden';
   if ($('hearts').dataset.v !== String(save.hearts)) { $('hearts').innerHTML = hh; $('hearts').dataset.v = String(save.hearts); }
@@ -2070,7 +2128,7 @@ function renderPanel() {
     lastItems[k] = n;
   }
 }
-const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings'];
+const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby'];
 function showOverlay(id) { for (const o of OVL) $(o).classList.toggle('show', o === id); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function totalStars() { return Object.values(save.stars).reduce((a, v) => a + v, 0); }
@@ -2085,11 +2143,11 @@ function refreshMenu() {
   const daily = save.lastDaily !== today();
   $('dailyBtn').style.display = daily ? '' : 'none';
   $('dailyBtn').classList.toggle('pulse', daily);
-  $('menuStats').textContent = `STARS ${totalStars()}/135 · BOMBS ${save.bombs} · STREAK ${save.streak}`;
+  $('menuStats').textContent = `STARS ${totalStars()}/135 · BOMBS ${save.bomb || 0} · STREAK ${save.streak}`;
   for (const id of ['soundBtn', 'soundBtn2']) $(id).classList.toggle('off', save.muted);
   for (const id of ['musicBtn', 'musicBtn2']) $(id).classList.toggle('off', !save.music);
 }
-function goMenu() { if (save.inStage) { save.inStage = 0; persist(); } state = 'menu'; G = null; Music.stop(); initAttract(); buildBg(0); refreshMenu(); showOverlay('menu'); renderPanel(); }
+function goMenu() { if (save.inStage) { save.inStage = 0; persist(); } state = 'menu'; G = null; Music.stop(); initAttract(); buildBg(0); refreshMenu(); if (COOP) showLobby(); else showOverlay('menu'); renderPanel(); }
 function starStr(n) { return '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`; }
 let mapWorld = 0;
 function showMap(w) {
@@ -2131,9 +2189,9 @@ function showOut() { state = 'out'; Music.stop(); showOverlay('out'); updateOut(
 let leftNotice = false;
 function updateOut() {
   syncHearts();
-  const died = G && !G.ship.alive;
+  const died = G && G.ships && !anyAlive();
   $('outTitle').textContent = leftNotice ? 'YOU LEFT MID-STAGE' : died ? 'GAME OVER' : 'OUT OF HEARTS';
-  $('outSub').innerHTML = leftNotice ? 'Closing the game during a stage<br>costs 1 pink heart.' : died ? `You lost all 3 lives.<br>That cost 1 pink heart.` : 'The kittens got you.<br>Even heroes need a cat nap.';
+  $('outSub').innerHTML = leftNotice ? 'Closing the game during a stage<br>costs 1 pink heart.' : died ? (COOP && G.ships.length > 1 ? `The whole team went down.<br>That cost 1 pink heart.` : `You lost all 3 lives.<br>That cost 1 pink heart.`) : 'The kittens got you.<br>Even heroes need a cat nap.';
   $('outTimer').textContent = save.hearts > 0 ? `${save.hearts} HEART${save.hearts > 1 ? 'S' : ''} READY!` : `NEXT HEART IN ${fmt(msToNext())}`;
   $('outRetry').disabled = save.hearts <= 0;
 }
@@ -2142,15 +2200,16 @@ function resumeGame() { if (state !== 'paused') return; state = 'play'; showOver
 
 /* ---------------- input ---------------- */
 let drag = null;
-function beginDrag(e, scale) { unlockAudio(); if (state !== 'play' || !G) return; drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, tx: G.ship.tx, ty: G.ship.ty, srx: G.secret ? G.secret.rx : 0, sry: G.secret ? G.secret.ry : 0, scale }; }
+function beginDrag(e, scale) { unlockAudio(); if (state !== 'play' || !G) return; const dsh = COOP ? (G.ships.find(s => s.src === 'kb') || G.ships[0]) : G.ship; drag = { ship: dsh, id: e.pointerId, sx: e.clientX, sy: e.clientY, tx: dsh.tx, ty: dsh.ty, srx: G.secret ? G.secret.rx : 0, sry: G.secret ? G.secret.ry : 0, scale }; }
 function moveDrag(e) {
   if (!drag || e.pointerId !== drag.id || !G) return;
   if (G.secret) { const S = G.secret, k = drag.scale / BW; S.rx = clamp(drag.srx + (e.clientX - drag.sx) * k, 0.05, 0.95); S.ry = clamp(drag.sry + (e.clientY - drag.sy) * k, 0.12, 0.92); if (S.rx <= 0.05 || S.rx >= 0.95) { drag.sx = e.clientX; drag.srx = S.rx; } if (S.ry <= 0.12 || S.ry >= 0.92) { drag.sy = e.clientY; drag.sry = S.ry; } return; }
-  G.ship.tx = clamp(drag.tx + (e.clientX - drag.sx) * drag.scale, 8, BW - 8);
-  G.ship.ty = clamp(drag.ty + (e.clientY - drag.sy) * drag.scale, SHIP_MINY, SHIP_MAXY);
+  const ds = drag.ship || G.ship;
+  ds.tx = clamp(drag.tx + (e.clientX - drag.sx) * drag.scale, 8, BW - 8);
+  ds.ty = clamp(drag.ty + (e.clientY - drag.sy) * drag.scale, SHIP_MINY, SHIP_MAXY);
   // re-anchor when hitting edges so reversing direction responds instantly
-  if (G.ship.tx <= 8 || G.ship.tx >= BW - 8) { drag.sx = e.clientX; drag.tx = G.ship.tx; }
-  if (G.ship.ty <= SHIP_MINY || G.ship.ty >= SHIP_MAXY) { drag.sy = e.clientY; drag.ty = G.ship.ty; }
+  if (ds.tx <= 8 || ds.tx >= BW - 8) { drag.sx = e.clientX; drag.tx = ds.tx; }
+  if (ds.ty <= SHIP_MINY || ds.ty >= SHIP_MAXY) { drag.sy = e.clientY; drag.ty = ds.ty; }
 }
 function endDrag(e) { if (drag && e.pointerId === drag.id) drag = null; $('padDot').style.display = 'none'; }
 const pad = $('pad');
@@ -2164,8 +2223,11 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('.card, #ins
 document.addEventListener('gesturestart', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   keys[e.key] = true;
-  if (e.key === ' ' || e.key === 'b') useItem('bomb');
-  if (e.key === '1') useItem('shield'); if (e.key === '2') useItem('nap'); if (e.key === '3') useItem('magnet');
+  if (state === 'lobby') { if (e.key === ' ' || e.key === 'Enter') { if (!players.some(p => p.src === 'kb')) joinPlayer('kb'); else if (e.key === 'Enter') $('coopStart').click(); } if (e.key === 'Escape' || e.key === 'Backspace') leavePlayer('kb'); return; }
+  const kbS = !G || !G.ships ? null : COOP ? G.ships.find(s => s.src === 'kb') : G.ship;
+  const use = k => { if (kbS) withShip(kbS, () => useItem(k)); };
+  if (e.key === ' ' || e.key === 'b') use('bomb');
+  if (e.key === '1') use('shield'); if (e.key === '2') use('nap'); if (e.key === '3') use('magnet');
   if (e.key === 'Escape' || e.key === 'p') state === 'play' ? pauseGame() : resumeGame();
 });
 window.addEventListener('keyup', e => { keys[e.key] = false; });
@@ -2173,12 +2235,16 @@ window.addEventListener('keyup', e => { keys[e.key] = false; });
 $('playBtn').addEventListener('click', () => { unlockAudio(); startStage(save.unlocked); });
 $('mapBtn').addEventListener('click', () => { unlockAudio(); showMap(0); });
 $('mapBack').addEventListener('click', () => { if (mapWorld) showMap(0); else goMenu(); });
+$('coopBtn').addEventListener('click', () => { unlockAudio(); enterCoop(); });
+$('coopStart').addEventListener('click', () => { if (!players.length) return; unlockAudio(); startStage(save.unlocked); });
+$('coopMap').addEventListener('click', () => { unlockAudio(); showMap(0); });
+$('coopBack').addEventListener('click', () => { players = []; swapCampaign(false); goMenu(); });
 $('dailyBtn').addEventListener('click', () => {
   unlockAudio();
   const y = new Date(Date.now() - 864e5).toDateString();
   save.streak = save.lastDaily === y ? save.streak + 1 : 1;
   save.lastDaily = today(); save.hearts = MAXH; save.heartT = Date.now();
-  save.bombs = Math.min(5, save.bombs + 1);
+  save.bomb = Math.min(5, (save.bomb || 0) + 1);
   const extra = save.streak % 3 === 0 ? ['shield', 'nap', 'magnet'][irand(0, 2)] : null;
   if (extra) save[extra] = Math.min(5, save[extra] + 1);
   persist(); SFX.power(); refreshMenu(); renderPanel();
@@ -2199,7 +2265,7 @@ let eraseArm = 0;
 $('tipsBtn').addEventListener('click', () => { save.tips = {}; persist(); $('tipsBtn').textContent = 'TIPS ON!'; setTimeout(() => $('tipsBtn').textContent = 'SHOW TIPS AGAIN', 1200); });
 $('eraseBtn').addEventListener('click', () => {
   if (Date.now() - eraseArm > 4000) { eraseArm = Date.now(); $('eraseBtn').textContent = 'TAP AGAIN TO ERASE'; return; }
-  const keep = { muted: save.muted, music: save.music, padLeft: save.padLeft };
+  const keep = { muted: save.muted, music: save.music, padLeft: save.padLeft, altCamp: save.altCamp, mode: save.mode };
   for (const k of Object.keys(save)) delete save[k];
   Object.assign(save, freshSave(), keep, { heartT: Date.now() }); persist();
   eraseArm = 0; $('eraseBtn').textContent = 'ERASED!'; SFX.power && SFX.power();
@@ -2217,13 +2283,122 @@ $('handBtn').addEventListener('click', () => { save.padLeft = !save.padLeft; per
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); Music.stop(); } });
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-setInterval(() => { if (state === 'out') updateOut(); if (state === 'menu') refreshMenu(); if (state !== 'play') renderPanel(); }, 1000);
+setInterval(() => { if (state === 'lobby') renderLobby(); if (state === 'out') updateOut(); if (state === 'menu') refreshMenu(); if (state !== 'play') renderPanel(); }, 1000);
+
+/* ---------------- CO-OP + CONTROLLERS ---------------- */
+let players = [];           // [{src: padIndex | 'kb'}]
+const anyAlive = () => !!G && G.ships.some(s => s.alive);
+function aimShip() { const al = G.ships.filter(s => s.alive); return al.length ? al[irand(0, al.length - 1)] : G.ship; }
+function loadShip(s) { G.ship = s; save.weapon = s.weapon; save.wlvl = s.wlvl; G.superT = s.superT; G.lives = s.lives; }
+function storeShip() { const s = G.ship; if (!s) return; s.weapon = save.weapon; s.wlvl = save.wlvl; s.superT = G.superT; s.lives = G.lives; }
+function withShip(s, fn) { if (s === G.ship) return fn(); const prev = G.ship; storeShip(); loadShip(s); try { return fn(); } finally { storeShip(); loadShip(prev); } }
+function reviveShip(s) {
+  s.alive = true; s.lives = 1; s.inv = 3; s.downT = 0; s.x = s.tx = BW / 2; s.y = s.ty = BH - 26; s.wlvl = 1; s.superT = 0;
+  if (s === G.ship) { G.lives = 1; save.wlvl = 1; G.superT = 0; }
+  floatText(s.x, s.y - 16, `P${s.id + 1} IS BACK!`, PCOL[s.id]); SFX.power(); renderPanel();
+}
+function coopScale(C, n) {
+  const k = n - 1; C.cm = 1;
+  if (k <= 0) return;
+  C.cm = 1 + 0.5 * k;                                  // cats, chonks and shield pods take 1.5x / 2x / 2.5x hits
+  C.hp = Math.ceil(C.hp * C.cm);
+  C.fire /= 1 + 0.35 * k;                              // they throw more often
+  C.maxShots = Math.round(C.maxShots * (1 + 0.5 * k));
+  C.aim = Math.min(0.6, C.aim + 0.05 * k);
+  C.bossHp = Math.round(C.bossHp * (1 + 0.6 * k));
+  if (C.dive) C.dive /= 1 + 0.3 * k;
+}
+function enterCoop() {
+  swapCampaign(true);
+  if (save.inStage) { syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now(); save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist(); toast('A CO-OP STAGE WAS LEFT MID-WAY · -1 HEART'); }
+  showLobby();
+}
+function showLobby() { state = 'lobby'; showOverlay('lobby'); renderLobby(); }
+function joinPlayer(src) { if (players.length >= 4 || players.some(p => p.src === src)) return; players.push({ src }); SFX.meow(); unlockAudio(); renderLobby(); }
+function leavePlayer(src) { const i = players.findIndex(p => p.src === src); if (i < 0) return; players.splice(i, 1); SFX.pop(); renderLobby(); }
+function renderLobby() {
+  syncHearts();
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0;
+  $('pslots').innerHTML = [0, 1, 2, 3].map(i => { const p = players[i];
+    return p ? `<div class="pslot on" style="border-color:${PCOL[i]}"><b style="color:${PCOL[i]}">P${i + 1}</b><img src="${iconUrl['ship' + i]}"><span>${p.src === 'kb' ? 'KEYBOARD' : 'CONTROLLER ' + (p.src + 1)}</span></div>`
+      : `<div class="pslot"><b>P${i + 1}</b><span>PRESS A<br>TO JOIN</span></div>`; }).join('');
+  const n = players.length, k = Math.max(0, n - 1);
+  $('coopDiff').innerHTML = n === 0 ? `${pads} CONTROLLER${pads === 1 ? '' : 'S'} FOUND${pads ? '' : ' · PRESS ANY BUTTON ON ONE'}`
+    : n === 1 ? '1 PLAYER · NORMAL DIFFICULTY' : `<b>${n} PLAYERS</b> · CATS x${1 + 0.5 * k} TOUGHER · THROW ${Math.round(0.35 * k * 100)}% MORE · BOSSES x${(1 + 0.6 * k).toFixed(1)} HP<br>DOWN? YOU'RE BACK IN 20s IF A TEAMMATE IS ALIVE`;
+  $('coopHearts').innerHTML = Array.from({ length: MAXH }, (_, i) => `<img class="px" style="width:22px;opacity:${i < save.hearts ? 1 : 0.2}" src="${iconUrl.heart}">`).join(' ') + (save.hearts < MAXH ? `<br><span class="sm">NEXT HEART ${fmt(msToNext())}</span>` : '');
+  const d = save.unlocked;
+  $('coopStart').textContent = save.hearts <= 0 ? 'WAITING FOR HEARTS' : !n ? 'JOIN FIRST' : d > 1 ? `CONTINUE ${worldOf(d)}-${stageOf(d)}` : 'START';
+  $('coopStart').disabled = save.hearts <= 0 || !n;
+}
+/* gamepads: Standard mapping. 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 9 START, 12-15 D-pad */
+const padPrev = {};
+let navCD = 0, gpFocus = null;
+function padStick(src) {
+  if (!navigator.getGamepads || src === undefined || src === 'kb') return [0, 0];
+  const list = src === 'any' ? [...navigator.getGamepads()] : [navigator.getGamepads()[src]];
+  let x = 0, y = 0;
+  for (const gp of list) { if (!gp) continue;
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, bt = i => gp.buttons[i] && gp.buttons[i].pressed;
+    x += Math.abs(ax) > 0.22 ? ax : 0; y += Math.abs(ay) > 0.22 ? ay : 0;
+    x += (bt(15) ? 1 : 0) - (bt(14) ? 1 : 0); y += (bt(13) ? 1 : 0) - (bt(12) ? 1 : 0); }
+  return [clamp(x, -1, 1) * 1.25, clamp(y, -1, 1) * 1.25];
+}
+function activeLayer() {
+  for (const id of ['letter', 'install']) if ($(id).classList.contains('show')) return $(id);
+  return document.querySelector('.overlay.show');
+}
+function navButtons(layer) { return layer ? [...layer.querySelectorAll('button')].filter(el => el.offsetParent && !el.disabled && getComputedStyle(el).visibility !== 'hidden') : []; }
+function setFocus(el) { if (gpFocus) gpFocus.classList.remove('gpf'); gpFocus = el; if (el) { el.classList.add('gpf'); el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); } }
+function navMove(dx, dy) {
+  const bs = navButtons(activeLayer()); if (!bs.length) return;
+  if (!gpFocus || !bs.includes(gpFocus)) { setFocus(bs[0]); return; }
+  const r0 = gpFocus.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  let best = null, bd = 1e9;
+  for (const el of bs) { if (el === gpFocus) continue; const r1 = el.getBoundingClientRect(), ex = r1.left + r1.width / 2 - cx, ey = r1.top + r1.height / 2 - cy;
+    const along = ex * dx + ey * dy, side = Math.abs(ex * dy - ey * dx); if (along <= 4) continue; const sc = along + side * 2.5; if (sc < bd) { bd = sc; best = el; } }
+  if (best) { setFocus(best); SFX.pick && SFX.pick(); }
+}
+function pressed(i, b) { const k = i + ':' + b; return padPrev[k] === 'down'; }
+function pollPads(dt) {
+  if (!navigator.getGamepads) return;
+  const gps = [...navigator.getGamepads()];
+  navCD -= dt;
+  const edge = {};
+  gps.forEach((gp, i) => { if (!gp) return; gp.buttons.forEach((bt, j) => { const k = i + ':' + j, was = padPrev[k] === 'down' || padPrev[k] === 'held'; padPrev[k] = bt.pressed ? (was ? 'held' : 'down') : 'up'; if (padPrev[k] === 'down') { (edge[i] = edge[i] || []).push(j); } }); });
+  const hit = (i, j) => edge[i] && edge[i].includes(j);
+  const anyHit = j => Object.keys(edge).some(i => edge[i].includes(j));
+  if (Object.keys(edge).length) { document.body.classList.add('gp'); unlockAudio(); }
+  // ---- in a stage ----
+  if (state === 'play' && G && G.ships) {
+    gps.forEach((gp, i) => { if (!gp || !edge[i]) return;
+      const sh = COOP ? G.ships.find(s => s.src === i) : G.ship; if (hit(i, 9)) { pauseGame(); return; } if (!sh) return;
+      const use = k => withShip(sh, () => useItem(k));
+      if (hit(i, 2) || (!COOP && hit(i, 0))) use('bomb'); if (hit(i, 3)) use('shield'); if (hit(i, 1)) use('nap'); if (hit(i, 5) || hit(i, 4)) use('magnet'); });
+    return;
+  }
+  if (state === 'paused' && anyHit(9)) { setFocus(null); resumeGame(); return; }
+  // ---- lobby: A joins, B leaves, START starts ----
+  if (state === 'lobby') {
+    gps.forEach((gp, i) => { if (!gp || !edge[i]) return; const joined = players.some(p => p.src === i);
+      if (!joined && hit(i, 0)) { joinPlayer(i); edge[i] = edge[i].filter(j => j !== 0); }
+      else if (joined && hit(i, 1)) leavePlayer(i);
+      if (joined && hit(i, 9)) $('coopStart').click(); });
+    if (!players.length && Object.keys(edge).length) renderLobby();
+  }
+  // ---- menus: D-pad / stick moves a yellow focus, A clicks, B goes back ----
+  const layer = activeLayer(); if (!layer) return;
+  const [sx, sy] = padStick('any');
+  if (navCD <= 0 && (Math.abs(sx) > 0.6 || Math.abs(sy) > 0.6)) { navCD = 0.22; Math.abs(sx) > Math.abs(sy) ? navMove(Math.sign(sx), 0) : navMove(0, Math.sign(sy)); }
+  if (Math.abs(sx) < 0.3 && Math.abs(sy) < 0.3) navCD = 0;
+  if (anyHit(0)) { const bs = navButtons(layer); if (gpFocus && bs.includes(gpFocus)) gpFocus.click(); else if (bs.length) setFocus(bs[0]); }
+  if (anyHit(1) && state !== 'lobby') { const back = { map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', letter: 'lClose', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
+}
 
 /* ---------------- loop ---------------- */
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  update(dt); render();
+  pollPads(dt); update(dt); render();
   requestAnimationFrame(loop);
 }
 buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel();
@@ -2280,7 +2455,7 @@ if (save.inStage) {
   save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist();
   leftNotice = true; G = null; showOut();
 }
-window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist };
+window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist, enterCoop, joinPlayer, get players() { return players; }, get COOP() { return COOP; } };
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 </body>
