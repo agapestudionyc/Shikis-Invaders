@@ -251,11 +251,18 @@ function stageName(d) { const w = worldOf(d), s = stageOf(d); return s === 5 ? W
 
 function config(d) {
   const w = worldOf(d), s = stageOf(d), W0 = WORLDS[w - 1];
-  const waves = s === 5 ? ['formation', 'bounce', 'ring', 'swoop'] : STAGE_WAVES[(s - 1 + (w - 1)) % 4].concat(['meteor', 'swoop', 'formation', 'ring', 'bounce']);
+  const pool = ['formation', 'swoop', 'bounce', 'ring', 'meteor'], o = (s + w) % 5, pk = i => pool[(o + i) % 5];
+  const x3 = w <= 4, ph = (i, j, k) => x3 ? [pk(i), pk(j), pk(k)] : [pk(i), pk(j)];   // early worlds: smaller waves, so 3 per phase
+  const phases = s === 5
+    ? [ph(0, 1, 2), ph(2, 3, 4), ph(4, 1, 0), ['elite'], ['boss']]
+    : [ph(0, 1, 2), ph(2, 3, 4), ph(4, 0, 1), ph(1, 2, 3), ['elite']];
   return {
-    d, w, s, world: W0, boss: s === 5, waves,
+    d, w, s, world: W0, boss: s === 5, phases,
     mut: W0.mut, candy: !!W0.candy,
-    hp: 1 + Math.floor((d - 1) / 9),
+    hp: 1 + Math.floor((d - 1) / 10),
+    bubble: w >= 3 ? Math.min(0.35, (w - 2) * 0.06) : 0,
+    dodge: w >= 5 ? Math.min(0.4, (w - 4) * 0.09) : 0,
+    regen: w >= 7 ? 1 : 0,
     fire: Math.max(0.3, 1.35 - d * 0.022),
     shotSp: Math.min(40 + d * 1.4, 100),
     poop: Math.min(0.45, 0.1 + d * 0.008),
@@ -265,8 +272,7 @@ function config(d) {
     armor: d >= 4 ? Math.min(0.4, 0.08 + d * 0.008) : 0,
     dive: d >= 6 ? Math.max(1.6, 6 - d * 0.09) : 0,
     speed: 9 + d * 0.5,
-    bossHp: 450 + w * 230 + (W0.candy ? 700 : 0),
-    len: s === 5 ? 45 : 120,
+    bossHp: 450 + w * 75 + (W0.candy ? -250 : 0),
   };
 }
 
@@ -634,7 +640,7 @@ function startStage(d) {
     ship: { x: BW / 2, y: BH - 26, tx: BW / 2, ty: BH - 26, inv: 2, alive: true, fireT: 0.4 },
     bullets: [], cats: [], rocks: [], shots: [], drops: [], parts: [], timers: [], puddles: [],
     form: null, ring: null, boss: null, roomba: null, roombaT: rand(14, 22), pendingRocks: 0,
-    waveI: -1, waveDelay: 0.3, banner: { t: 2.4, big: C.boss ? `STAGE ${C.w}-5` : `STAGE ${C.w}-${C.s}`, small: C.boss ? 'THE BOSS IS COMING...' : stageName(d) },
+    waveI: -1, phase: 0, pwave: 0, waveDelay: 0.3, banner: { t: 2.4, big: C.boss ? `STAGE ${C.w}-5` : `STAGE ${C.w}-${C.s}`, small: C.boss ? '5 PHASES. THEN THE BOSS' : stageName(d) + ' - 5 PHASES' },
     fireT: 2.2, diveT: C.dive, combo: 0, comboT: 0,
     eff: { shield: 0, nap: 0, magnet: 0 }, psy: 0, glitchT: rand(3, 6), glitch: 0, deadT: 0, done: false,
   };
@@ -647,47 +653,58 @@ function startStage(d) {
 function nextWave() {
   const g = G, C = g.C;
   if (g.bossDone) { stageClear(); return; }
-  const timeUp = g.time >= C.len;
-  if (timeUp && !C.boss) { stageClear(); return; }
+  if (g.pwave >= C.phases[g.phase].length) {
+    g.phase++; g.pwave = 0;
+    if (g.phase >= 5) { stageClear(); return; }
+    dropItem('gift', rand(30, BW - 30), -8);
+  }
+  const type = C.phases[g.phase][g.pwave++];
   g.waveI++;
-  const type = C.boss && timeUp ? 'boss' : C.waves[g.waveI % C.waves.length];
-  if (type !== 'boss' && g.waveI > 0) { g.banner = { t: 1.6, big: `WAVE ${g.waveI + 1}`, small: '' }; SFX.wave(); }
-  if (g.waveI > 0 && g.waveI % 2 === 0) dropItem('gift', rand(30, BW - 30), -8);
-  ({ formation: waveFormation, swoop: waveSwoop, bounce: waveBounce, ring: waveRing, meteor: waveMeteor, boss: spawnBoss })[type]();
+  if (type === 'elite') { g.banner = { t: 2, big: `PHASE ${g.phase + 1}`, small: C.boss ? 'BIG CHONK INCOMING' : 'FINAL PHASE: BIG CHONKS' }; SFX.boss(); }
+  else if (type === 'boss') { g.banner = { t: 1.8, big: 'PHASE 5', small: 'BOSS FIGHT' }; }
+  else if (g.waveI > 0) { g.banner = { t: 1.6, big: g.pwave === 1 ? `PHASE ${g.phase + 1}` : '', small: g.pwave === 1 ? `${g.phase + 1} OF 5` : 'NEXT WAVE' }; SFX.wave(); }
+  ({ formation: waveFormation, swoop: waveSwoop, bounce: waveBounce, ring: waveRing, meteor: waveMeteor, elite: waveElite, boss: spawnBoss })[type]();
 }
 function catType(i) { return G.C.candy ? CANDY_TYPES[i % 4] : NORMAL_TYPES[(i + G.C.w) % NORMAL_TYPES.length]; }
 function newCat(i, extra) {
   const C = G.C, armor = rand() < C.armor;
-  return Object.assign({ type: catType(i), hp: C.hp * (armor ? 2 : 1), armor, band: false, x: -30, y: -30, t: rand(10), throwT: 0, flash: 0, blink: 0, blinkT: rand(1, 4), mode: 'form', delay: 0 }, extra);
+  return Object.assign({ type: catType(i), hp: C.hp * (armor ? 2 : 1), armor, bub: rand() < C.bubble ? 3 : 0, dodge: rand() < C.dodge, ox: 0, dcd: 0, hitT: 0, band: false, x: -30, y: -30, t: rand(10), throwT: 0, flash: 0, blink: 0, blinkT: rand(1, 4), mode: 'form', delay: 0 }, extra);
 }
 function makeForm(rows, cols) {
   const sx = 19, sy = 17;
   return G.form = { x: (BW - (cols - 1) * sx) / 2, y: 22, dir: 1, sx, sy, drop: 0, speed: G.C.speed, rows, cols };
 }
 function waveFormation() {
-  const d = G.d + Math.floor(G.waveI / 2), rows = Math.min(2 + Math.floor(d / 8), 5), cols = Math.min(6 + Math.floor(d / 10), 10);
+  const d = G.d + G.phase * 2, rows = Math.min(3 + Math.floor(d / 12), 5), cols = Math.min(6 + Math.floor(d / 10), 10);
   const f = makeForm(rows, cols);
   for (let rr = 0; rr < rows; rr++) for (let c = 0; c < cols; c++) G.cats.push(newCat(rr, { mode: 'enter', r: rr, c, delay: (rr * cols + c) * 0.03, x: f.x + c * f.sx, y: -20 - rr * 17 }));
 }
 function waveSwoop() {
-  const d = G.d + Math.floor(G.waveI / 2), n = Math.min(10 + Math.floor(d / 3), 24), cols = Math.min(8, Math.ceil(n / 3)), rows = Math.ceil(n / cols);
+  const d = G.d + G.phase * 2, n = Math.min(13 + Math.floor(d / 4), 24), cols = Math.min(8, Math.ceil(n / 3)), rows = Math.ceil(n / cols);
   makeForm(rows, cols);
   for (let i = 0; i < n; i++) G.cats.push(newCat(Math.floor(i / cols), { mode: 'path', r: Math.floor(i / cols), c: i % cols, side: i % 2 ? 1 : -1, pt: -Math.floor(i / 2) * 0.07 - 0.1, x: -40, y: -40 }));
 }
 function waveBounce() {
-  const d = G.d + Math.floor(G.waveI / 2), n = Math.min(7 + Math.floor(d / 4), 16);
+  const d = G.d + G.phase * 2, n = Math.min(9 + Math.floor(d / 5), 16);
   for (let i = 0; i < n; i++) { const a = rand(0.3, 2.8), sp = 26 + d * 0.9; G.cats.push(newCat(i, { mode: 'bounce', x: rand(20, BW - 20), y: -10 - i * 12, vx: Math.cos(a) * sp * (rand() < 0.5 ? 1 : -1), vy: Math.abs(Math.sin(a) * sp) + 8 })); }
 }
 function waveRing() {
-  const d = G.d + Math.floor(G.waveI / 2), n = Math.min(8 + Math.floor(d / 5), 16);
+  const d = G.d + G.phase * 2, n = Math.min(10 + Math.floor(d / 6), 16);
   G.ring = { cx: BW / 2, cy: -60, a: 0, n, sp: 0.6 + d * 0.012 };
   for (let i = 0; i < n; i++) G.cats.push(newCat(i, { mode: 'ring', idx: i }));
 }
 function waveMeteor() {
-  const d = G.d + Math.floor(G.waveI / 2), n = Math.min(3 + Math.floor(d / 6), 9);
+  const d = G.d + G.phase * 2, n = Math.min(3 + Math.floor(d / 6), 9);
   const col = G.C.candy ? '#ffb3d8' : ['#f7a24f', '#a3a9b8', '#fff4e4', '#6b4a3a'][irand(0, 3)];
   G.pendingRocks = n;
   for (let i = 0; i < n; i++) G.timers.push({ t: i * 1.1, fn: () => { G.rocks.push({ x: rand(20, BW - 20), y: -14, vx: rand(-18, 18), vy: rand(16, 24) + d * 0.3, rad: 8, hp: 4 * G.C.hp + 2, col }); G.pendingRocks--; } });
+}
+
+function waveElite() {
+  const C = G.C, d = G.d, n = C.boss ? 1 : Math.min(1 + Math.floor((d - 1) / 12), 3);
+  for (let i = 0; i < n; i++) G.cats.push(newCat(i, { big: true, maxhp: 22 + d * 2.2 + C.hp * 6, armor: false, bub: 0, dodge: false, hp: 22 + d * 2.2 + C.hp * 6, mode: 'bounce', x: BW * (i + 1) / (n + 1), y: -20 - i * 20, vx: (i % 2 ? -1 : 1) * (18 + d * 0.4), vy: 14, spray: rand(1.5, 2.5) }));
+  const esc = Math.min(4 + Math.floor(d / 6), 10);
+  for (let i = 0; i < esc; i++) { const a = rand(0.3, 2.8), sp = 26 + d * 0.9; G.cats.push(newCat(i, { mode: 'bounce', x: rand(20, BW - 20), y: -30 - i * 14, vx: Math.cos(a) * sp * (rand() < 0.5 ? 1 : -1), vy: Math.abs(Math.sin(a) * sp) + 8 })); }
 }
 
 /* ---------------- boss ---------------- */
@@ -783,6 +800,8 @@ function killCat(c) {
 }
 function damageCat(c, dmg) {
   if (c.dead) return;
+  c.hitT = 0;
+  if (c.bub > 0) { c.bub--; c.flash = 0.04; part('px', c.x + rand(-6, 6), c.y + rand(-6, 6), rand(-30, 30), rand(-30, 30), 0.3, '#9fe8ff'); if (c.bub === 0) { for (let i = 0; i < 10; i++) part('px', c.x, c.y, Math.cos(i) * 50, Math.sin(i) * 50, 0.4, '#d8f6ff'); SFX.bonk(); } return; }
   c.hp -= dmg; c.flash = 0.06;
   if (c.armor && c.hp <= G.C.hp && c.hp > 0) { c.armor = false; part('helmet', c.x, c.y - 5, rand(-40, 40), -70, 0.8, '#c0c8d8'); SFX.bonk(); }
   if (c.hp <= 0) killCat(c);
@@ -928,6 +947,15 @@ function updateCats(dt) {
     if (c.dead) continue;
     c.t += dt; c.throwT -= dt; c.flash -= dt; c.blink -= dt; c.blinkT -= dt;
     if (c.blinkT <= 0) { c.blinkT = rand(2, 5); c.blink = 0.14; }
+    if (c.regen === undefined) c.regen = G.C.regen && !c.big ? c.hp : 0;
+    if (c.regen) { c.hitT += dt; if (c.hitT > 2.5 && c.hp < c.regen) { c.hp++; c.hitT = 1.5; part('heart', c.x, c.y - 6, 0, -20, 0.4); } }
+    if (c.big && c.y > 10 && s.alive) { c.spray -= dt; if (c.spray <= 0) { c.spray = Math.max(1.1, 2.6 - G.d * 0.03); c.throwT = 0.4; const C = G.C; for (const a of [-0.35, -0.12, 0.12, 0.35]) shot(C.acid ? 'acid' : 'fur', c.x + a * 20, c.y + 12, Math.sin(a) * C.shotSp, Math.cos(a) * C.shotSp); } }
+    if (c.dodge) {
+      c.dcd -= dt;
+      if (c.dcd <= 0 && c.y > 6) for (const bl of G.bullets) { const dy = c.y - bl.y; if (dy < -2 && dy > -44 && Math.abs(bl.x - (c.x)) < 7) { c.dv = (c.x < BW / 2 ? 1 : -1) * 16; c.dcd = 1.3; part('px', c.x, c.y, -c.dv * 3, 0, 0.25, '#ffffff'); break; } }
+      if (c.dv) { const st = c.dv * dt * 8; c.ox += st; c.dv -= st; if (Math.abs(c.dv) < 0.3) c.dv = 0; }
+      else c.ox *= Math.max(0, 1 - dt * 0.8);
+    }
     switch (c.mode) {
       case 'enter': {
         if (c.delay > 0) { c.delay -= dt; break; }
@@ -945,7 +973,7 @@ function updateCats(dt) {
       case 'bounce': {
         c.x += c.vx * dt; c.y += c.vy * dt;
         if (c.x < 8) { c.x = 8; c.vx = Math.abs(c.vx); } if (c.x > BW - 8) { c.x = BW - 8; c.vx = -Math.abs(c.vx); }
-        if (c.y > 125) { c.y = 125; c.vy = -Math.abs(c.vy); } if (c.y < 10 && c.vy < 0) c.vy = Math.abs(c.vy);
+        if (c.y > (c.big ? 90 : 125)) { c.y = c.big ? 90 : 125; c.vy = -Math.abs(c.vy); } if (c.y < 10 && c.vy < 0) c.vy = Math.abs(c.vy);
         break;
       }
       case 'ring': { const a = ring.a + c.idx / ring.n * TAU, rr = 40 + Math.sin(G.time * 1.6) * 8; c.x = ring.cx + Math.cos(a) * rr * 1.4; c.y = ring.cy + Math.sin(a) * rr * 0.9; break; }
@@ -962,7 +990,10 @@ function updateCats(dt) {
         break;
       }
     }
-    if (s.alive && c.y > 0 && Math.abs(c.x - s.x) < 9 && Math.abs(c.y - s.y) < 9) { hurtPlayer(); damageCat(c, 3); }
+    if (c.ox && c.mode !== 'bounce' && c.mode !== 'dive' && c.mode !== 'return') c.x = clamp(c.x + c.ox, 6, BW - 6);
+    else if (c.ox && c.mode === 'bounce') { c.x = clamp(c.x + c.ox, 8, BW - 8); c.ox = 0; }
+    const hr = c.big ? 16 : 9;
+    if (s.alive && c.y > 0 && Math.abs(c.x - s.x) < hr && Math.abs(c.y - s.y) < hr) { hurtPlayer(); damageCat(c, 3); }
   }
   G.cats = G.cats.filter(c => !c.dead);
   if (G.ring && !G.cats.some(c => c.mode === 'ring')) G.ring = null;
@@ -1020,7 +1051,7 @@ function updateBullets(dt) {
   for (const bl of G.bullets) {
     bl.x += bl.vx * dt; bl.y += bl.vy * dt;
     if (bl.y < -8 || bl.x < -8 || bl.x > BW + 8) { bl.dead = true; continue; }
-    for (const c of G.cats) { if (c.dead || c.y < -4) continue; if (Math.abs(c.x - bl.x) < 7 && Math.abs(c.y - bl.y) < 7) { damageCat(c, bl.dmg); bl.dead = true; break; } }
+    for (const c of G.cats) { if (c.dead || c.y < -4) continue; if (Math.abs(c.x - bl.x) < (c.big ? 14 : 7) && Math.abs(c.y - bl.y) < (c.big ? 14 : 7)) { damageCat(c, bl.dmg); bl.dead = true; break; } }
     if (bl.dead) continue;
     for (const rk of G.rocks) if (Math.hypot(rk.x - bl.x, rk.y - bl.y) < rk.rad + 1) { rk.hp -= bl.dmg; bl.dead = true; part('px', bl.x, bl.y, rand(-30, 30), rand(-30, 10), 0.25, rk.col); break; }
     if (bl.dead) continue;
@@ -1132,7 +1163,11 @@ function drawGame() {
     let mut = C.mut, cute = false, t2 = tent;
     if (C.candy) { cute = true; if (g.glitch > 0 || (g.boss && g.boss.phase === 2)) { mut = 3; cute = false; t2 = 4; } }
     const o = { mut, armor: c.armor, band: c.band, cute, tent: t2, tp: Math.floor(clock * 5) % 4, white: c.flash > 0 && Math.floor(clock * 30) % 2 === 0 };
-    blitC(catSprite(c.type, catFrameFor(c), o), c.x, c.y + (t2 ? 2 : 0));
+    const sc = c.big ? 2 : 1;
+    blitC(catSprite(c.type, catFrameFor(c), o), c.x, c.y + (t2 ? 2 : 0) * sc, sc, sc);
+    if (c.big) { const pc = clamp(c.hp / c.maxhp, 0, 1); b.fillStyle = K; b.fillRect(c.x - 13, c.y - 20, 26, 3); b.fillStyle = '#ff4f97'; b.fillRect(c.x - 12, c.y - 19, Math.round(24 * pc), 1); }
+    if (c.bub > 0) for (let a = 0; a < 28; a++) { if ((a + Math.floor(clock * 8)) % 4 === 0) continue; b.fillStyle = c.bub === 1 ? '#ff9ec4' : '#9fe8ff'; b.fillRect(Math.round(c.x + Math.cos(a / 28 * TAU) * 10), Math.round(c.y + Math.sin(a / 28 * TAU) * 10), 1, 1); }
+    if (c.dodge && Math.floor(clock * 3 + (c.c || 0)) % 2) { b.fillStyle = '#7dfcff'; b.fillRect(Math.round(c.x) - 9, Math.round(c.y) + 1, 2, 1); b.fillRect(Math.round(c.x) + 8, Math.round(c.y) + 1, 2, 1); }
   }
   if (g.boss) drawBoss(g.boss);
   if (g.beam && g.ship.alive) {
@@ -1166,10 +1201,16 @@ function drawGame() {
     text(B.final && B.phase === 2 ? 'MOCHI ?!' : B.name, BW / 2, 12, '#ffe9a8', 1, 'center');
   }
   if (!g.boss && !g.bossDone) {
-    const pct = clamp(g.time / C.len, 0, 1);
-    b.fillStyle = 'rgba(0,0,0,.45)'; b.fillRect(0, 0, BW, 3);
-    b.fillStyle = pct >= 1 ? (Math.floor(clock * 6) % 2 ? '#ffd84a' : '#ff4f97') : (C.boss ? '#ff3d6e' : '#7dff9a'); b.fillRect(0, 0, Math.round(BW * pct), 3);
-    if (pct >= 1) text(C.boss ? 'BOSS INCOMING' : 'LAST WAVE', BW / 2, 5, '#ffe9a8', 1, 'center');
+    const sw = Math.floor((BW - 8) / 5);
+    for (let i = 0; i < 5; i++) {
+      const L = C.phases[i].length, done = i < g.phase ? 1 : i > g.phase ? 0 : Math.max(0, g.pwave - (g.cats.length || g.rocks.length || g.pendingRocks > 0 ? 1 : 0)) / L;
+      b.fillStyle = 'rgba(0,0,0,.5)'; b.fillRect(2 + i * (sw + 1), 1, sw, 3);
+      const last = i === 4;
+      b.fillStyle = i === g.phase ? (Math.floor(clock * 4) % 2 ? '#ffe9a8' : '#7dff9a') : last ? '#ff3d6e' : '#7dff9a';
+      if (i < g.phase) b.fillRect(2 + i * (sw + 1), 1, sw, 3);
+      else if (i === g.phase) b.fillRect(2 + i * (sw + 1), 1, Math.max(2, Math.round(sw * done)), 3);
+      else if (last) { b.fillStyle = '#5a1a30'; b.fillRect(2 + i * (sw + 1), 1, sw, 3); }
+    }
   }
   if (g.combo >= 6 && g.comboT > 0) text(`${g.combo} COMBO`, BW / 2, g.boss ? 20 : 4, '#ff9ec4', 1, 'center');
   if (g.banner && g.banner.t > 0 && (g.banner.t > 0.3 || Math.floor(clock * 10) % 2)) {
@@ -1391,7 +1432,7 @@ function loop(now) {
 }
 buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel();
 requestAnimationFrame(loop);
-window.__shiki = { get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist };
+window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist };
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 </body>
