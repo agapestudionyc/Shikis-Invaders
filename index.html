@@ -47,6 +47,14 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .pip.last{background:#5a1a40}
 .sup{font-size:9px;color:#ffd84a;animation:ihint .5s steps(2) infinite;padding:2px 4px}
 .pip.on{background:var(--cream);box-shadow:0 0 4px #ffd84a}
+.coins{display:inline-flex;align-items:center;gap:4px;color:#ffd84a}
+.coins img{width:12px;image-rendering:pixelated}
+#shopGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.sitem{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;font-size:8px;line-height:1.5;background:#2a1a63;color:#fff;border:0;box-shadow:0 0 0 3px var(--ink)}
+.sitem img{width:30px;image-rendering:pixelated}
+.sitem .pr{color:#ffd84a}
+.sitem:disabled{opacity:.4}
+.sitem i{font-style:normal;color:#b8ffcf}
 #meterWrap{display:flex;align-items:center;gap:5px;font-size:7px;color:#b8ffb0}
 #meter{flex:1;height:9px;background:#2a1a63;position:relative;overflow:hidden}
 #meterFill{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(90deg,#8a5230 0 4px,#b07040 4px 8px)}
@@ -192,6 +200,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div class="prow"><div id="lives"></div><div id="livesLbl">LIVES</div></div>
   <div class="prow"><div id="hearts"></div><div id="heartTimer"></div></div>
   <div class="prow" id="weap"></div>
+  <div class="prow"><div id="coinLbl" class="coins"></div></div>
   <div id="meterWrap"><span>KIBBLE</span><div id="meter"><div id="meterFill"></div></div><span id="meterN">0/25</span></div>
   <div id="items"></div>
 </div>
@@ -267,6 +276,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <button class="btn" id="playBtn">PLAY</button>
   <div class="row">
     <button class="btn alt" id="mapBtn" style="min-width:120px">WORLDS</button>
+    <button class="btn gold shopBtn" style="min-width:90px">SHOP</button>
     <button class="btn gold" id="dailyBtn" style="min-width:120px;display:none">DAILY TREAT</button>
   </div>
   <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
@@ -281,7 +291,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div id="pslots"></div>
   <p class="sm" id="coopDiff"></p>
   <div id="coopHearts"></div>
-  <div class="row"><button class="btn" id="coopStart">START</button><button class="btn alt" id="coopMap" style="min-width:110px">WORLDS</button></div>
+  <div class="row"><button class="btn" id="coopStart">START</button><button class="btn alt" id="coopMap" style="min-width:110px">WORLDS</button><button class="btn gold shopBtn" style="min-width:90px">SHOP</button></div>
   <p class="sm">STICK / D-PAD move · ships shoot by themselves<br>X bomb · Y bubble · B nap · RB magnet · START pause</p>
   <div class="row"><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="coopBack">BACK TO SOLO</button></div>
 </div></div>
@@ -319,6 +329,14 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <p class="sm">Restarting, quitting or closing the game<br>mid-stage costs 1 pink heart.</p>
 </div></div>
 
+<div id="shop" class="overlay"><div class="card" style="max-width:520px">
+  <h2>KITTY SHOP</h2>
+  <p class="big coins" id="shopCoins"></p>
+  <p class="sm">Buy power-ups for your next stage (max 5 each).<br>Earn coins by clearing stages: more stars, more coins.</p>
+  <div id="shopGrid"></div>
+  <button class="btn" id="shopBack">BACK</button>
+</div></div>
+
 <div id="results" class="overlay"><div class="card">
   <h2 id="resTitle">STAGE CLEAR!</h2>
   <div id="resStars"><span>★</span><span>★</span><span>★</span></div>
@@ -327,7 +345,9 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div class="row">
     <button class="btn" id="nextBtn">NEXT</button>
     <button class="btn alt" id="resMapBtn" style="min-width:120px">WORLDS</button>
+    <button class="btn gold shopBtn" style="min-width:90px">SHOP</button>
   </div>
+  <p class="sm" id="resCoins"></p>
 </div></div>
 
 <div id="out" class="overlay"><div class="card">
@@ -372,7 +392,7 @@ let state = 'menu', G = null, clock = 0;
 
 /* ---------------- save ---------------- */
 const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bomb: 0, shield: 0, nap: 0, magnet: 0,
-  kibble: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
+  kibble: 0, coins: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
 const save = freshSave();
 try { Object.assign(save, JSON.parse(localStorage.getItem('shiki8') || '{}')); } catch (e) {}
 if (!save.tips) save.tips = {};
@@ -380,7 +400,7 @@ if (!save.tips) save.tips = {};
 if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
 function persist() { try { localStorage.setItem('shiki8', JSON.stringify(save)); } catch (e) {} }
 /* two campaigns in one save: solo (hers) and co-op (TV). the inactive one lives in save.altCamp */
-const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus'];
+const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins'];
 let COOP = false;
 function swapCampaign(toCoop) {
   if (COOP === toCoop) return;
@@ -586,6 +606,7 @@ function buildSprites() {
   SPR.heartS = mk(['.P.P.', 'PPPPP', '.PPP.', '..P..'], P);
   SPR.crown = mk(['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yryyryyry', 'yyyyyyyyy'], P);
   SPR.bow = mk(['BB.BB', 'BBkBB', 'BB.BB'], { B: '#ff3d8f', k: K });
+  SPR.coin = mk(['.kkkk.', 'kyyyyk', 'kyWyyk', 'kyyyyk', 'kyyyyk', '.kkkk.'], { k: '#8a5a00', y: '#ffd84a', W: '#ffffff' });
   SPR.tuna = mk(['.kkkkkkk.', 'ksssssssk', 'kccccccck', 'kcWcccWck', 'ksssssssk', '.kkkkkkk.'], P);
   for (const [k2, col] of [['fish', '#4fb6ff'], ['sardine', '#ffd84a'], ['laser', '#ff3d6e']]) {
     SPR['gift_' + k2] = mk(['..k...k..', '.kyk.kyk.', '..kkykk..', 'kkkkykkkk', 'kcccyccck', 'kyyyyyyyk', 'kcccyccck', 'kcccyccck', 'kkkkkkkkk'], { k: K, y: '#ffffff', c: col });
@@ -907,8 +928,8 @@ function exitSecret() {
   if (win) {
     save.hearts = MAXH; save.heartT = Date.now(); g.lives = 3;
     for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(5, (save[k] || 0) + 1);
-    save.secretWins = (save.secretWins || 0) + 1; g.score += 5000;
-    g.banner = { t: 3, big: 'SECRET CLEARED!', small: 'FULL HEARTS + LIVES + ITEMS' };
+    save.secretWins = (save.secretWins || 0) + 1; g.score += 5000; save.coins = (save.coins || 0) + 30;
+    g.banner = { t: 3, big: 'SECRET CLEARED!', small: 'FULL HEARTS + LIVES + ITEMS + 30 COINS' };
   } else {
     g.lives = Math.max(1, g.lives - 1);
     g.banner = { t: 2.5, big: 'SPAT OUT!', small: 'BACK TO REALITY... -1 LIFE' };
@@ -1551,6 +1572,7 @@ function killCat(c) {
   if (rr < 0.007) dropItem('gift', c.x, c.y);
   else if (rr < 0.019) dropItem('tuna', c.x, c.y);
   else if (rr < 0.044) dropItem('item', c.x, c.y, ['bomb', 'shield', 'nap', 'magnet'][irand(0, 3)]);
+  else if (rr < 0.06) dropItem('coin', c.x, c.y);
 }
 function damageCat(c, dmg) {
   if (c.dead) return;
@@ -1623,6 +1645,8 @@ function collect(dr) {
     if (w === save.weapon) powerUp('POWER UP!');
     else { save.weapon = w; floatText(s.x, s.y - 16, { fish: 'FISH BLASTER', sardine: 'SARDINE SPREAD', laser: 'LASER POINTER' }[w], '#ffe9a8'); }
     SFX.power();
+  } else if (dr.kind === 'coin') {
+    save.coins = (save.coins || 0) + 1; floatText(s.x, s.y - 16, '+1 COIN', '#ffd84a'); SFX.kib();
   } else if (dr.kind === 'tuna') {
     powerUp('TUNA!');
     SFX.power();
@@ -1898,6 +1922,7 @@ function stageClear() {
   save.stars[g.d] = Math.max(save.stars[g.d] || 0, st);
   const prevBest = save.best[g.d] || 0;
   save.best[g.d] = Math.max(prevBest, g.score);
+  g.coinsWon = (5 + st * 5) * (g.C.boss ? 2 : 1); save.coins = (save.coins || 0) + g.coinsWon;
   save.unlocked = Math.max(save.unlocked, Math.min(45, g.d + 1));
   if (g.d === 45) save.won = true;
   persist(); SFX.clear();
@@ -1949,6 +1974,7 @@ function drawGame() {
     if (dr.kind === 'kibble') blitC(SPR.kibble, dr.x, dr.y);
     else if (dr.kind === 'gift') { blitC(SPR['gift_' + giftWeapon(dr)], dr.x, dr.y + bob); if (dr.lz && Math.floor(clock * 8) % 2) { b.fillStyle = '#ff7a9a'; const a = clock * 4; b.fillRect(Math.round(dr.x + Math.cos(a) * 8), Math.round(dr.y + bob + Math.sin(a) * 8), 1, 1); b.fillRect(Math.round(dr.x - Math.cos(a) * 8), Math.round(dr.y + bob - Math.sin(a) * 8), 1, 1); } }
     else if (dr.kind === 'tuna') blitC(SPR.tuna, dr.x, dr.y + bob);
+    else if (dr.kind === 'coin') { const sq = Math.abs(Math.cos(dr.t * 5)); blitC(SPR.coin, dr.x, dr.y + bob, Math.max(0.25, sq), 1); }
     else if (dr.kind === 'heart') blitC(SPR.life, dr.x, dr.y + bob);
     else { if (Math.floor(dr.t * 8) % 2) { b.fillStyle = '#ffffff'; b.fillRect(dr.x - 6, dr.y - 6 + bob, 12, 12); } blitC(SPR['item_' + dr.item], dr.x, dr.y + bob); }
   }
@@ -2116,7 +2142,7 @@ function drawAttract() {
 const iconUrl = {};
 function buildPanelStatic() {
   for (let i = 0; i < 4; i++) iconUrl['ship' + i] = bigUrl(SPR['ship' + i]);
-  for (const k of ['heart', 'life', 'item_bomb', 'item_shield', 'item_nap', 'item_magnet', 'weap_fish', 'weap_sardine', 'weap_laser']) iconUrl[k] = bigUrl(SPR[k]);
+  for (const k of ['coin', 'heart', 'life', 'item_bomb', 'item_shield', 'item_nap', 'item_magnet', 'weap_fish', 'weap_sardine', 'weap_laser']) iconUrl[k] = bigUrl(SPR[k]);
   $('items').innerHTML = ['bomb', 'shield', 'nap', 'magnet'].map(k => `<button class="item" id="it_${k}" data-k="${k}"><img class="px" src="${iconUrl['item_' + k]}"><b></b></button>`).join('');
   for (const el of document.querySelectorAll('.item')) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useItem(el.dataset.k); });
 }
@@ -2139,6 +2165,7 @@ function renderPanel() {
     $('weap').innerHTML = `<img class="px" src="${iconUrl['weap_' + save.weapon]}"><span>${{ fish: 'FISH', sardine: 'SARDINE', laser: 'LASER' }[save.weapon]}</span>` + (sup ? `<span class="sup">SUPER ${Math.ceil(G.superT)}s</span>` : [1, 2, 3, 4, 5].map(i => `<span class="pip ${i <= save.wlvl ? 'on' : ''} ${i === 5 ? 'last' : ''}"></span>`).join(''));
     $('weap').dataset.v = wk;
   }
+  const ck = String(save.coins || 0); if ($('coinLbl').dataset.v !== ck) { $('coinLbl').innerHTML = `<img src="${iconUrl.coin}">${ck} COINS`; $('coinLbl').dataset.v = ck; }
   $('meterFill').style.width = (save.kibble / KIBBLE_PER_BOMB * 100) + '%'; $('meterN').textContent = `${save.kibble}/${KIBBLE_PER_BOMB}`;
   for (const k of ['bomb', 'shield', 'nap', 'magnet']) {
     const el = $('it_' + k), n = save[k] || 0;
@@ -2148,7 +2175,7 @@ function renderPanel() {
     lastItems[k] = n;
   }
 }
-const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby'];
+const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby', 'shop'];
 function showOverlay(id) { for (const o of OVL) $(o).classList.toggle('show', o === id); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function totalStars() { return Object.values(save.stars).reduce((a, v) => a + v, 0); }
@@ -2200,6 +2227,7 @@ function showResults(st, bonus, newBest) {
   $('resScore').textContent = `SCORE ${g.score}`;
   $('resSub').textContent = `BONUS +${bonus}` + (newBest ? ' · NEW BEST!' : '') + (st < 3 ? ' · NO HITS = 3 STARS' : '');
   $('nextBtn').style.display = g.d < 45 ? '' : 'none';
+  $('resCoins').innerHTML = `<span class="coins"><img src="${iconUrl.coin}"> +${g.coinsWon || 0} COINS · YOU HAVE ${save.coins || 0}</span>`;
   showOverlay('results');
   if (st === 3) setTimeout(() => SFX.power(), 700);
   if (g.d === 45) setTimeout(() => { $('endScore').textContent = `STARS ${totalStars()}/135`; showOverlay('ending'); }, 2800);
@@ -2308,6 +2336,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 setInterval(() => { if (state === 'lobby') renderLobby(); if (state === 'out') updateOut(); if (state === 'menu') refreshMenu(); if (state !== 'play') renderPanel(); }, 1000);
+
+/* ---------------- KITTY SHOP: coins -> 1 power-up for the next stage ---------------- */
+const SHOP = [['bomb', 'BOMB', 30], ['shield', 'BUBBLE', 40], ['nap', 'NAP', 30], ['magnet', 'MAGNET', 20]];
+let shopFrom = 'menu';
+function openShop() { shopFrom = state === 'results' ? 'results' : state === 'lobby' ? 'lobby' : 'menu'; if (state !== 'results') state = 'shop'; showOverlay('shop'); renderShop(); }
+function renderShop() {
+  const bn = save.bonus || {}, c = save.coins || 0;
+  $('shopCoins').innerHTML = `<img src="${iconUrl.coin}" style="width:18px"> ${c} COINS`;
+  $('shopGrid').innerHTML = SHOP.map(([k, nm, pr]) => `<button class="sitem" data-k="${k}" ${c < pr || (bn[k] || 0) >= 5 ? 'disabled' : ''}><img src="${iconUrl['item_' + k]}"><b>${nm}</b><span class="pr">${pr} COINS</span><i>${bn[k] ? 'NEXT STAGE x' + bn[k] : '&nbsp;'}</i></button>`).join('');
+  for (const el of $('shopGrid').querySelectorAll('.sitem')) el.addEventListener('click', () => buy(el.dataset.k));
+}
+function buy(k) {
+  const it = SHOP.find(x => x[0] === k), bn = save.bonus = save.bonus || {};
+  if (!it || (save.coins || 0) < it[2] || (bn[k] || 0) >= 5) return;
+  save.coins -= it[2]; bn[k] = (bn[k] || 0) + 1; persist(); SFX.power(); unlockAudio();
+  toast(`+1 ${it[1]} FOR YOUR NEXT STAGE`); renderShop(); renderPanel();
+}
+for (const el of document.querySelectorAll('.shopBtn')) el.addEventListener('click', openShop);
+$('shopBack').addEventListener('click', () => { if (shopFrom === 'results') showOverlay('results'); else if (shopFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
 
 /* ---------------- CO-OP + CONTROLLERS ---------------- */
 let players = [];           // [{src: padIndex | 'kb'}]
@@ -2441,7 +2488,7 @@ function pollPads(dt) {
   if (navCD <= 0 && (Math.abs(sx) > 0.6 || Math.abs(sy) > 0.6)) { navCD = 0.22; Math.abs(sx) > Math.abs(sy) ? navMove(Math.sign(sx), 0) : navMove(0, Math.sign(sy)); }
   if (Math.abs(sx) < 0.3 && Math.abs(sy) < 0.3) navCD = 0;
   if (anyHit(0)) { const bs = navButtons(layer); if (gpFocus && bs.includes(gpFocus)) gpFocus.click(); else if (bs.length) setFocus(bs[0]); }
-  if (anyHit(1) && state !== 'lobby') { const back = { map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', letter: 'lClose', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
+  if (anyHit(1) && state !== 'lobby') { const back = { shop: 'shopBack', map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', letter: 'lClose', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
 }
 
 /* ---------------- loop ---------------- */
