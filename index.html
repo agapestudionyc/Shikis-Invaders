@@ -411,7 +411,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v30';
+const VERSION = 'v31';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -912,17 +912,20 @@ function maybeSchedulePortal() {
   const C = G.C;
   if (COOP) { G.portalAt = 0; return; }
   if (/[?&]portal/.test(location.search)) { G.portalAt = 4; return; }
-  // rare but guaranteed: 10% the first time, +10% for every eligible stage without one
+  // exactly once every 10 stages, on a random one of the 10.
+  // If that stage can't host it (boss / too early) or she leaves before it shows,
+  // it's carried over to the next stage until it does.
   G.portalAt = 0;
-  if (C.d < 3 || C.boss) return;
-  const miss = save.portalMiss || 0;
-  if (rand() < Math.min(1, 0.1 + miss * 0.1)) G.portalAt = rand(20, 60);
-  else { save.portalMiss = miss + 1; persist(); }
+  let b = save.portalBlk;
+  if (!b || b.n >= 10) b = save.portalBlk = { n: 0, slot: Math.floor(rand() * 10), owe: (b && b.owe) || 0 };
+  if (b.n === b.slot) b.owe++;
+  b.n++; persist();
+  if (b.owe > 0 && C.d >= 3 && !C.boss) G.portalAt = rand(12, 35);
 }
 function updatePortal(dt) {
   const g = G;
   if (g.portalAt && g.time >= g.portalAt && !g.portal && !g.boss && g.ship.alive) {
-    save.portalMiss = 0; persist();
+    if (save.portalBlk && save.portalBlk.owe > 0) save.portalBlk.owe--; persist();
     g.portal = { x: rand(30, BW - 30), y: rand(140, 190), vx: rand(-10, 10), t: 0, life: 9, suck: 0 }; g.portalAt = 0; SFX.portal(); tip('portal');
   }
   const p = g.portal; if (!p) return;
