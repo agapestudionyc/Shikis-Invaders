@@ -411,7 +411,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v29';
+const VERSION = 'v30';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -2572,6 +2572,14 @@ function navMove(dx, dy) {
   if (best) { setFocus(best); SFX.pick && SFX.pick(); }
 }
 function pressed(i, b) { const k = i + ':' + b; return padPrev[k] === 'down'; }
+function padOff(pause) {
+  if (!document.body.classList.contains('gp')) return;
+  document.body.classList.remove('gp'); resize();
+  if (pause && state === 'play' && !COOP) pauseGame();
+}
+window.addEventListener('gamepaddisconnected', () => setTimeout(() => { const g = navigator.getGamepads ? [...navigator.getGamepads()] : []; if (!g.some(x => x && x.connected !== false)) padOff(true); }, 50));
+// touching the screen means she's playing by hand again
+window.addEventListener('touchstart', () => padOff(false), { capture: true, passive: true });
 function pollPads(dt) {
   if (!navigator.getGamepads) return;
   const gps = [...navigator.getGamepads()];
@@ -2582,6 +2590,8 @@ function pollPads(dt) {
   const hit = (i, j) => edge[i] && edge[i].includes(j);
   const anyHit = j => Object.keys(edge).some(i => edge[i].includes(j));
   if (Object.keys(edge).length) { if (!document.body.classList.contains('gp')) { document.body.classList.add('gp'); resize(); } unlockAudio(); }
+  // controller gone -> back to touch mode (and pause so nobody dies mid-swap)
+  if (document.body.classList.contains('gp') && !gps.some(g => g && g.connected !== false)) padOff(true);
   // ---- in a stage ----
   if (state === 'play' && G && G.ships) {
     gps.forEach((gp, i) => { if (!gp || !edge[i]) return;
