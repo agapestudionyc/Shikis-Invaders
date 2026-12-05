@@ -386,7 +386,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v37';
+const VERSION = 'v38';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -1072,7 +1072,7 @@ function updateSecret(dt) {
 // coordinated kitten volleys: every landing spot is marked before it lands
 function queueVolley(S, B, rage) {
   const pat = S.firstBarf ? 'aimed' : ['sweep', 'ring', 'aimed'][irand(0, 2)], types = NORMAL_TYPES.concat(CANDY_TYPES);
-  const add = (tx, ty, delay, aim) => S.kits.push({ type: types[irand(0, types.length - 1)], x0: B.x, y0: B.y, tx, ty, aim, curve: rand(-0.12, 0.12), t: -delay, dur: rage ? 2.1 : 2.5, rot: rand(-0.3, 0.3), spin: rand(-2, 2), hp: 2, hit: 0, trail: [] });
+  const add = (tx, ty, delay, aim) => S.kits.push({ type: types[irand(0, types.length - 1)], x0: B.x, y0: B.y, tx, ty, aim, curve: rand(-0.12, 0.12), t: -delay, dur: rage ? 1.6 : 1.9, rot: rand(-0.3, 0.3), spin: rand(-2, 2), hp: 2, hit: 0, trail: [] });
   let last = 0;
   if (pat === 'sweep') {
     const n = rage ? 6 : 5, dir = rand() < 0.5, y = clamp(S.ry, 0.4, 0.86), gap = rage ? 0.32 : 0.42;
