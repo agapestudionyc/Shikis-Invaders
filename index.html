@@ -386,7 +386,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v33';
+const VERSION = 'v34';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -925,7 +925,7 @@ function enterSecret() {
   g.secret = {
     t: 0, rx: 0.5, ry: 0.72, life: SEC_LIFE, shots: [], ut: [], parts: [], fireT: 0.5, side: 0, shake: 0, flash: 0, hurtT: 0,
     chomp: 0, text: null, result: null, endT: 0, rage: false, kits: [], cling: null, scratch: [], saved: 0, combo: 0, comboT: 0, firstBarf: true, asp: 0.56,
-    B: { hp: SEC_HP, x: 0.5, y: 0.4, z: -0.9, open: 0, tOpen: 0, mode: 'enter', mt: 0, atkT: 2.5, gag: 0, flash: 0, tx: 0.5, ty: 0.4 },
+    B: { hp: SEC_HP, x: 0.5, y: 0.27, z: -0.9, open: 0, tOpen: 0, mode: 'enter', mt: 0, atkT: 2.5, gag: 0, flash: 0, tx: 0.5, ty: 0.27 },
   };
   g.secret.flash = 0.9; g.secret.shake = 0.5;
   g.secret.text = { big: 'ANOTHER DIMENSION', small: 'SOMETHING HUGE IS HUNGRY...', t: 3 };
@@ -946,7 +946,7 @@ function exitSecret() {
   persist(); Music.start(stageTrack(), g.C.mut >= 2 && !g.C.boss ? -3 : 0); renderPanel();
 }
 function faceGeo(B) {
-  const h = Math.max(0.02, 0.5 * (1 + B.z * 1.7)), w = h * FM.ar;   // never negative: canvas refuses negative sizes
+  const h = Math.max(0.02, 0.3 * (1 + B.z * 1.7)), w = h * FM.ar;   // never negative: canvas refuses negative sizes
   return { cx: B.x, cy: B.y, w, h, top: B.y - h / 2, left: B.x - w / 2, my: B.y - h / 2 + h * FM.mouth, gap: h * 0.2 * B.open };
 }
 function secHurtPlayer(n, why) {
@@ -966,7 +966,7 @@ function updateSecret(dt) {
   if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) renderPanel();
   if (S.result) {
     S.endT -= dt;
-    if (S.result === 'win') { B.z += (-0.3 - B.z) * dt * 2; B.open = Math.max(0, B.open - dt); S.morph = (S.morph || 0) * Math.max(0, 1 - dt * 1.5); }
+    if (S.result === 'win') { B.z += (-0.3 - B.z) * dt * 2; B.open = Math.max(0, B.open - dt); S.morph = (S.morph || 0) * Math.max(0, 1 - dt * 1.5); S.stand = clamp((S.morph - 0.3) / 0.45, 0, 1); }
     if (S.endT <= 0) exitSecret();
     return;
   }
@@ -1004,13 +1004,13 @@ function updateSecret(dt) {
   if (S.comboT > 0) S.comboT -= dt;
   // ---- the hungry guy ----
   const rage = B.hp < SEC_HP * 0.5;
-  { const mt = S.result === 'win' ? 0 : clamp((0.65 - B.hp / SEC_HP) / 0.5, 0, 1); S.morph = (S.morph || 0) + (mt - (S.morph || 0)) * Math.min(1, dt * 1.2); }
+  { const mt = S.result === 'win' ? 0 : clamp((0.65 - B.hp / SEC_HP) / 0.5, 0, 1); S.morph = (S.morph || 0) + (mt - (S.morph || 0)) * Math.min(1, dt * 1.2); S.stand = clamp((S.morph - 0.3) / 0.45, 0, 1); }
   if (rage && !S.rage) { S.rage = true; S.text = { big: "IT'S CHANGING...", small: "DON'T LOOK INTO ITS EYES", t: 2.2 }; SFX.roar(); S.shake = 0.8; }
   B.open += (B.tOpen - B.open) * Math.min(1, dt * 8);
-  const swayX = 0.5 + Math.sin(S.t * (rage ? 0.95 : 0.7)) * (rage ? 0.24 : 0.17), swayY = 0.4 + Math.sin(S.t * 1.15) * 0.04;
+  const swayX = 0.5 + Math.sin(S.t * (rage ? 0.95 : 0.7)) * (rage ? 0.24 : 0.17), swayY = 0.27 + Math.sin(S.t * 1.15) * 0.03;
   switch (B.mode) {
     case 'enter':
-      B.z += (0 - B.z) * dt * 1.4; B.x = 0.5; B.y = 0.4;
+      B.z += (0 - B.z) * dt * 1.4; B.x = 0.5; B.y = 0.27;
       if (B.mt > 2.8) { B.mode = 'idle'; B.mt = 0; }
       break;
     case 'idle':
@@ -1102,6 +1102,7 @@ function secShotHit(x, y) {
   const ex = (x - g.cx) / (gw * 0.5), ey = (y - (g.top + g.h * 0.48 + g.gap / 2)) / (g.h * 0.52);
   if (inMouth) { B.hp -= 3; B.flash = 0.06; if (B.mode === 'lunge') B.gag++; spark(x, y, '#00f0ff', 4); }
   else if (ex * ex + ey * ey < 1) { B.hp -= 1; B.flash = 0.05; spark(x, y, '#ffe66d', 2); }
+  else if (Math.abs(x - g.cx) < gw * 0.32 && y > g.top + g.h * 0.9 && y < g.top + g.h * 2.1) { B.hp -= 1; B.flash = 0.05; spark(x, y, '#b48cff', 2); }
   else return;
   if (B.hp <= 0) secWin();
 }
@@ -1162,6 +1163,18 @@ function drawCosmicBG(ctx, W, H, S) {
   ctx.restore();
   const m = S.morph || 0;
   if (m > 0.02) { ctx.fillStyle = `rgba(4,14,34,${m * 0.5})`; ctx.fillRect(0, 0, W, H); }
+  if (m > 0.3) {
+    const k = (m - 0.3) / 0.7, [fx, fy] = S.figC || [W / 2, H / 2];
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const a = i / 46 * TAU + Math.sin(t * 0.6 + i) * 0.08, r0 = U * (0.12 + 0.05 * Math.sin(i * 3.1)), r1 = U * (0.55 + 0.35 * Math.abs(Math.sin(t * 1.3 + i * 0.7)));
+      ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * r0, fy + Math.sin(a) * r0);
+      ctx.quadraticCurveTo(fx + Math.cos(a + 0.2) * r1 * 0.6, fy + Math.sin(a + 0.2) * r1 * 0.6, fx + Math.cos(a + 0.05) * r1, fy + Math.sin(a + 0.05) * r1);
+      ctx.strokeStyle = `hsla(${(195 + i * 9 + t * 40) % 360},90%,${55 + (i % 3) * 10}%,${0.16 * k})`; ctx.lineWidth = U * (0.004 + (i % 4) * 0.003); ctx.stroke();
+    }
+    ctx.fillStyle = `hsla(${(t * 50) % 360},90%,50%,${0.08 * k})`; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
   if (S.rage) { const p = (0.18 + Math.sin(t * 5) * 0.08) * (1 - m * 0.5), vg = ctx.createRadialGradient(W / 2, H / 2, U * 0.3, W / 2, H / 2, U); vg.addColorStop(0, 'rgba(255,0,60,0)'); vg.addColorStop(1, `rgba(255,0,60,${p})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
 }
 function drawSecret(ctx, W, H) {
@@ -1329,6 +1342,81 @@ function drawKittyBody(ctx, x0, y0, fw, fh, S, B, rage, ext, cavity) {
   ctx.strokeStyle = `rgba(255,255,255,${0.85 - m * 0.3})`; ctx.lineWidth = Math.max(1, fh * 0.004); ctx.lineCap = 'round';
   for (const s2 of [-1, 1]) for (const k of [-1, 0, 1]) { const j = m * Math.sin(t * 9 + k * 2 + s2) * fh * 0.02; ctx.beginPath(); ctx.moveTo(cx + s2 * fw * 0.12, y0 + fh * (0.68 + k * 0.02)); ctx.quadraticCurveTo(cx + s2 * fw * 0.35, y0 + fh * (0.66 + k * 0.045) + j, cx + s2 * fw * 0.6, y0 + fh * (0.65 + k * 0.09) + j * 2); ctx.stroke(); }
 }
+// ---- full-body figure: sits like a proud 3D black cat, then stands up, arms raised, claws out ----
+const lerp = (a, b, t) => a + (b - a) * t;
+function tube(ctx, w, flat, hi, mid) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (flat) { ctx.strokeStyle = flat; ctx.lineWidth = w; ctx.stroke(); return; }
+  ctx.strokeStyle = '#0b080f'; ctx.lineWidth = w; ctx.stroke();
+  ctx.strokeStyle = mid; ctx.lineWidth = w * 0.9; ctx.stroke();
+  ctx.save(); ctx.translate(-w * 0.14, -w * 0.14); ctx.globalAlpha *= 0.35; ctx.strokeStyle = hi; ctx.lineWidth = w * 0.28; ctx.stroke(); ctx.restore();
+}
+function drawFigure(ctx, F, S, flat) {
+  const { fw, fh, cx, ny, st } = F, t = S.t, m = S.morph || 0;
+  const X = v => cx + v * fw, Y = v => ny + v * fh;
+  const hi = mixRGB('#7a6494', '#6fb6ff', m), mid = mixRGB('#1d1724', '#13284a', m);
+  // tail
+  const tbx = lerp(0.33, 0.14, st), tby = lerp(1.12, 1.0, st), sw = Math.sin(t * (1.2 + m * 3)) * 0.08 * (1 + m * 2);
+  const tex = 0.6 + sw * 2 + st * 0.15, tey = tby - 1.0 - st * 0.35;
+  ctx.beginPath(); ctx.moveTo(X(tbx), Y(tby)); ctx.bezierCurveTo(X(tbx + 0.5), Y(tby + 0.05), X(0.8 + sw), Y(tby - 0.5), X(tex), Y(tey));
+  tube(ctx, fw * 0.075, flat, hi, mid);
+  if (!flat) { ctx.beginPath(); ctx.arc(X(tex), Y(tey), fw * 0.045, 0, TAU); ctx.fillStyle = sphere(ctx, X(tex), Y(tey), fw * 0.045, m > 0.5 ? '#bfe8ff' : '#ffffff'); ctx.fill(); }
+  // hind legs appear as it stands up
+  if (st > 0.02) for (const s of [-1, 1]) {
+    const hx = X(s * 0.11), hy = Y(0.98), kx = X(s * (0.2 + 0.03 * Math.sin(t * 3 + s))), ky = Y(0.98 + 0.42 * st), fx = X(s * 0.15), fy = Y(0.98 + 0.84 * st);
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(kx, ky, fx, fy); tube(ctx, fw * 0.11 * Math.min(1, st * 2), flat, hi, mid);
+    ctx.beginPath(); ctx.ellipse(fx + s * fw * 0.03, fy, fw * 0.08 * st, fh * 0.04, 0, 0, TAU); ctx.fillStyle = flat || sphere(ctx, fx, fy, fw * 0.08, '#1d1724'); ctx.fill();
+  }
+  // torso: pear-shaped sitting body -> lanky upright one
+  const A = [[-0.16, 0], [-0.3, 0.3], [-0.46, 0.85], [-0.38, 1.22]], Bp = [[-0.15, 0], [-0.27, 0.3], [-0.13, 0.75], [-0.18, 1.05]];
+  const P = A.map((p, i) => [lerp(p[0], Bp[i][0], st), lerp(p[1], Bp[i][1], st)]);
+  ctx.beginPath(); ctx.moveTo(X(P[0][0]), Y(P[0][1]));
+  ctx.bezierCurveTo(X(P[1][0]), Y(P[1][1]), X(P[2][0]), Y(P[2][1]), X(P[3][0]), Y(P[3][1]));
+  ctx.quadraticCurveTo(X(0), Y(P[3][1] + 0.08), X(-P[3][0]), Y(P[3][1]));
+  ctx.bezierCurveTo(X(-P[2][0]), Y(P[2][1]), X(-P[1][0]), Y(P[1][1]), X(-P[0][0]), Y(P[0][1]));
+  ctx.closePath();
+  if (flat) { ctx.fillStyle = flat; ctx.fill(); }
+  else {
+    const bg = ctx.createRadialGradient(X(-0.1), Y(0.28), fw * 0.03, X(0.02), Y(0.55), fw * (0.6 - st * 0.3));
+    bg.addColorStop(0, hi); bg.addColorStop(0.35, mid); bg.addColorStop(0.9, '#060409'); bg.addColorStop(1, '#000');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+    const rim = ctx.createLinearGradient(X(0.5), 0, X(-0.1), 0); rim.addColorStop(0, m > 0.5 ? 'rgba(90,200,255,.55)' : 'rgba(190,120,255,.5)'); rim.addColorStop(0.5, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rim; ctx.fillRect(X(-0.6), Y(-0.1), fw * 1.2, fh * 1.5); ctx.restore();
+  }
+  // haunches while sitting
+  if (st < 0.98) for (const s of [-1, 1]) {
+    const hx = X(s * 0.27), hy = Y(0.98), rx = fw * 0.2 * (1 - st), ry = fh * 0.27 * (1 - st);
+    ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, s * 0.2, 0, TAU);
+    if (flat) ctx.fillStyle = flat; else { const hg = ctx.createRadialGradient(hx - rx * 0.4, hy - ry * 0.5, 0, hx, hy, Math.max(rx, ry)); hg.addColorStop(0, hi); hg.addColorStop(0.4, mid); hg.addColorStop(1, '#030205'); ctx.fillStyle = hg; }
+    ctx.fill();
+  }
+  // front legs -> long arms raised up and out, paws -> claws
+  for (const s of [-1, 1]) {
+    const shx = X(lerp(s * 0.11, s * 0.17, st)), shy = Y(lerp(0.32, 0.12, st));
+    const wave = Math.sin(t * (2 + m * 4) + s) * 0.18 * st;
+    const a = (s < 0 ? lerp(Math.PI / 2, Math.PI + 0.5, st) : lerp(Math.PI / 2, -0.5, st)) + wave * s;
+    const len = fh * lerp(0.86, 0.95, st), dx = Math.cos(a), dy = Math.sin(a);
+    const ex = shx + dx * len * 0.5 - dy * s * len * 0.18 * st, ey = shy + dy * len * 0.5 + dx * s * len * 0.18 * st, hx = shx + dx * len, hy = shy + dy * len;
+    ctx.beginPath(); ctx.moveTo(shx, shy); ctx.quadraticCurveTo(ex, ey, hx, hy); tube(ctx, fw * lerp(0.13, 0.075, st), flat, st < 0.3 ? mixRGB('#4a3d5a', '#6fb6ff', m) : hi, mid);
+    if (st < 0.5) { ctx.beginPath(); ctx.ellipse(hx, hy, fw * 0.085, fh * 0.045, 0, 0, TAU); ctx.fillStyle = flat || sphere(ctx, hx, hy, fw * 0.085, '#221b2a'); ctx.fill(); }
+    else {
+      const k = (st - 0.5) * 2;
+      for (let f = 0; f < 4; f++) {
+        const fa = a + (f - 1.5) * 0.38 + Math.sin(t * 6 + f) * 0.05 * m, fl = fh * (0.2 + 0.06 * (f % 2)) * k;
+        const mx2 = hx + Math.cos(fa) * fl * 0.55 + Math.cos(fa + Math.PI / 2) * fl * 0.08, my2 = hy + Math.sin(fa) * fl * 0.55 + Math.sin(fa + Math.PI / 2) * fl * 0.08;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(mx2, my2, hx + Math.cos(fa) * fl, hy + Math.sin(fa) * fl); tube(ctx, fw * 0.03, flat, hi, mid);
+        if (!flat) { ctx.beginPath(); ctx.moveTo(hx + Math.cos(fa) * fl, hy + Math.sin(fa) * fl); ctx.lineTo(hx + Math.cos(fa) * (fl + fh * 0.06 * k), hy + Math.sin(fa) * (fl + fh * 0.06 * k)); ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = Math.max(1, fw * 0.012); ctx.stroke(); }
+      }
+      ctx.beginPath(); ctx.arc(hx, hy, fw * 0.055, 0, TAU); ctx.fillStyle = flat || sphere(ctx, hx, hy, fw * 0.055, '#221b2a'); ctx.fill();
+    }
+  }
+}
+function headFlat(ctx, F, col) {
+  const { fw, fh, cx, y0 } = F;
+  ctx.beginPath(); ctx.ellipse(cx, y0 + fh * 0.56, fw * 0.47, fh * 0.43, 0, 0, TAU); ctx.fillStyle = col; ctx.fill();
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + s * fw * 0.1, y0 + fh * 0.3); ctx.lineTo(cx + s * fw * 0.44, y0 - fh * 0.05); ctx.lineTo(cx + s * fw * 0.46, y0 + fh * 0.42); ctx.fill(); }
+}
 function drawEternalKitten(ctx, W, H, S, B) {
   const g = faceGeo(B), fw = g.w * H, fh = g.h * H, x0 = g.cx * W - fw / 2, y0 = g.top * H, gap = g.gap * H, mY = y0 + fh * FM.mouth;
   const alpha = B.mode === 'enter' ? clamp(B.mt / 1.5, 0, 1) : 1, rage = S.rage && S.result !== 'win', m = S.morph || 0;
@@ -1360,6 +1448,17 @@ function drawEternalKitten(ctx, W, H, S, B) {
     }
   } : null;
   const jit = (rage ? Math.sin(S.t * 40) * fw * 0.004 : 0) + (m > 0.5 && Math.random() < 0.06 ? (Math.random() - 0.5) * fw * 0.05 : 0);
+  const F = { fw, fh, cx: g.cx * W + jit, y0, ny: y0 + fh * 0.9, st: S.stand || 0 };
+  S.figC = [F.cx, F.ny + fh * 0.4];
+  if (m > 0.25) {   // psychedelic ghosts of the silhouette
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    [['rgba(0,220,255,X)', -1], ['rgba(255,40,140,X)', 1], ['rgba(120,255,120,X)', 0]].forEach(([c, k], i) => {
+      const o = fw * 0.035 * m * (1 + Math.sin(S.t * 3 + i * 2)), col = c.replace('X', (0.28 * m).toFixed(3));
+      ctx.save(); ctx.translate(k * o, (i === 2 ? -o : o * 0.3)); drawFigure(ctx, F, S, col); headFlat(ctx, F, col); ctx.restore();
+    });
+    ctx.restore();
+  }
+  drawFigure(ctx, F, S, null);
   drawKittyBody(ctx, x0 + jit, y0, fw, fh, S, B, rage, gap * 0.9, cavity);
   } finally { ctx.restore(); }
 }
