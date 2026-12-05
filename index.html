@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Shiki's Invaders">
+<meta name="apple-mobile-web-app-title" content="Cat-astrophe">
 <meta name="theme-color" content="#0d0b24">
-<title>Shiki's Invaders</title>
+<title>Cat-astrophe</title>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +21,6 @@
   addEventListener('unhandledrejection', e => show('promise: ' + (e.reason && e.reason.message || e.reason)));
 })();
 </script>
-<script src="letter.js"></script>
 <script src="lb.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -90,6 +89,21 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
   background:radial-gradient(circle,rgba(255,79,151,.08),transparent 70%)}
 #padHint{font-size:8px;color:#5a4aa0;text-align:center;line-height:1.8;pointer-events:none}
 #padDot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid var(--pink);display:none;pointer-events:none}
+#menu{background:transparent}
+#menuFx,#menuFront{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#menuFront{pointer-events:none;z-index:3}
+#menu .card{position:relative;z-index:2;background:rgba(24,16,66,.84);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#menu .card{flex-direction:row;align-items:center;gap:20px;max-width:min(92vw,760px);padding:14px 18px}
+#menu .mcol{display:flex;flex-direction:column;align-items:center;gap:9px}
+#menu .mleft{max-width:300px}
+#menu .mcol .btn{min-width:0}
+#menu #playBtn,#menu #coopBtn,#menu #dailyBtn{width:100%}
+@media (max-aspect-ratio:1/1){#menu .card{flex-direction:column}}
+#menu h1{font-size:clamp(18px,5vw,34px);animation:tbob 3s ease-in-out infinite}
+#menu.chaos h1{animation:tshake .25s steps(2) infinite;color:#ffb3b3;text-shadow:3px 3px 0 #ff2a2a,6px 6px 0 var(--ink)}
+#menu.chaos .card{border-color:#ff6a6a}
+@keyframes tbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes tshake{0%{transform:translate(1px,-1px) rotate(-.6deg)}50%{transform:translate(-1px,1px) rotate(.6deg)}100%{transform:translate(0,0)}}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;
   background:rgba(8,5,20,.78);opacity:0;pointer-events:none;transition:opacity .25s}
 .overlay.show{opacity:1;pointer-events:auto}
@@ -149,35 +163,6 @@ h2{margin:0;font-size:16px;color:#ffd1e6;text-shadow:2px 2px 0 var(--pink);font-
 @keyframes fing{0%,100%{transform:translate(0,4px)}50%{transform:translate(0,0)}}
 @keyframes hlb{50%{stroke:#ffe9a8}}
 @media (orientation:landscape) and (max-height:500px){#install .ph{height:46vh}#install h2{display:none}#install .tabs{margin:0 0 6px}#install .num{left:calc(50% - 46vh*.28 - 44px)}#install .cap{margin-top:6px}#install .nav{margin:6px 0}}
-#letter{position:fixed;inset:0;z-index:31;display:none;background:radial-gradient(circle at 50% 40%,#3a1f6e,#0d0b24 70%);overflow:hidden;color:#3a2340}
-#letter.show{display:block}
-#letter .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;transition:opacity .5s}
-#letter .env{position:relative;width:220px;height:140px;cursor:pointer;animation:envbob 1.6s ease-in-out infinite}
-#letter .env .back{position:absolute;inset:0;background:#ffd6e7;border:4px solid #1a0f26;box-shadow:6px 6px 0 rgba(0,0,0,.4)}
-#letter .env .front{position:absolute;inset:0;background:linear-gradient(to top right,#ffc1dc 50%,transparent 50.5%) left/50% 100% no-repeat,linear-gradient(to top left,#ffc1dc 50%,transparent 50.5%) right/50% 100% no-repeat;border:4px solid #1a0f26;z-index:3;pointer-events:none}
-#letter .env .flap{position:absolute;left:0;right:0;top:0;height:76px;transform-origin:top;z-index:4;transition:transform .6s ease-in}
-#letter .env .flap:before{content:'';position:absolute;inset:0;background:#ff9ec4;clip-path:polygon(0 0,100% 0,50% 100%);border-top:4px solid #1a0f26}
-#letter .env .seal{position:absolute;left:50%;top:58px;width:34px;height:30px;margin-left:-17px;z-index:5;background:#ff3d6e;clip-path:polygon(50% 100%,0 40%,0 15%,20% 0,40% 0,50% 15%,60% 0,80% 0,100% 15%,100% 40%);transition:opacity .3s}
-#letter .env .peek{position:absolute;left:14px;right:14px;top:10px;height:110px;background:#fffaf0;border:3px solid #1a0f26;z-index:2;transition:transform .7s ease-out}
-#letter .env.open{animation:none}
-#letter .env.open .flap{transform:scaleY(-1)}
-#letter .env.open .seal{opacity:0}
-#letter .env.open .peek{transform:translateY(-90px)}
-#letter .hint{font-size:10px;color:#ffe9a8;animation:ihint 1s steps(2) infinite}
-#letter .paper{position:absolute;left:50%;top:50%;width:min(92vw,560px);max-height:88vh;transform:translate(-50%,-40%) scale(.9);opacity:0;transition:all .6s ease-out;
-  background:repeating-linear-gradient(#fffaf0 0 31px,#f2dce6 31px 32px);border:4px solid #1a0f26;box-shadow:8px 8px 0 rgba(0,0,0,.45);
-  overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:22px 26px 26px;pointer-events:none}
-#letter .paper.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-#letter .hand{font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;font-size:19px;line-height:32px}
-#letter .hand p{margin:0 0 32px}
-#letter .to{font-weight:700;margin-bottom:8px}
-#letter .sign{text-align:right;margin-top:8px}
-#letter .ps{font-size:16px;color:#7a4a6a;margin-top:18px}
-#letter .deco{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-#letter .deco img{width:40px;height:40px;image-rendering:pixelated}
-#letter .deco .ttl{font-size:10px;color:#ff4f97}
-#letter .close{display:block;margin:18px auto 0}
-#letter .hearts i{position:absolute;bottom:-20px;font-style:normal;color:#ff4f97;font-size:18px;animation:floatup linear infinite;pointer-events:none}
 @keyframes envbob{50%{transform:translateY(-6px) rotate(-1deg)}}
 @keyframes floatup{to{transform:translateY(-110vh) rotate(20deg);opacity:0}}
 #rotate{position:absolute;inset:0;z-index:20;background:#0d0b24;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;line-height:2}
@@ -232,74 +217,65 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div id="stepsIos"><div class="slides" id="slIos"><div class="slide"><div class="num">1</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp1"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp1)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="34" width="130" height="186" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="80" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="160" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="220" width="130" height="38" fill="#f9f9fb"/><rect x="18" y="224" width="114" height="13" rx="6" fill="#e4e4ea"/><text x="75" y="233.5" font-size="6.5" fill="#333" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><text x="24" y="251" font-size="11" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">‹</text><text x="45" y="251" font-size="11" fill="#c7c7cc" font-family="-apple-system,Helvetica,Arial,sans-serif">›</text><g transform="translate(75,246)" stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M-4,-1 h-2 v8 h12 v-8 h-2"/><path d="M0,3 v-10 M-3,-4 l3,-3 l3,3"/></g><g stroke="#0a84ff" stroke-width="1.4" fill="none"><path d="M98,243 q4,-2 7,0 q3,-2 7,0 v8 q-4,-2 -7,0 q-3,-2 -7,0z"/><rect x="121" y="243" width="8" height="8" rx="1.5"/></g><g transform="translate(118,40)"><circle r="17" fill="#fff" stroke="#0b0918" stroke-width="2"/><circle r="14" fill="#1e90ff"/><g stroke="#fff" stroke-width="1"><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(0)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(30)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(60)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(90)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(120)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(150)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(180)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(210)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(240)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(270)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(300)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(330)"/></g><polygon points="0,-10 3,0 0,10 -3,0" fill="#fff" transform="rotate(45)"/><polygon points="0,-10 3,0 -3,0" fill="#ff3b30" transform="rotate(45)"/></g></g>
+<g clip-path="url(#clp1)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="34" width="130" height="186" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="80" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="160" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="220" width="130" height="38" fill="#f9f9fb"/><rect x="18" y="224" width="114" height="13" rx="6" fill="#e4e4ea"/><text x="75" y="233.5" font-size="6.5" fill="#333" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><text x="24" y="251" font-size="11" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">‹</text><text x="45" y="251" font-size="11" fill="#c7c7cc" font-family="-apple-system,Helvetica,Arial,sans-serif">›</text><g transform="translate(75,246)" stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M-4,-1 h-2 v8 h12 v-8 h-2"/><path d="M0,3 v-10 M-3,-4 l3,-3 l3,3"/></g><g stroke="#0a84ff" stroke-width="1.4" fill="none"><path d="M98,243 q4,-2 7,0 q3,-2 7,0 v8 q-4,-2 -7,0 q-3,-2 -7,0z"/><rect x="121" y="243" width="8" height="8" rx="1.5"/></g><g transform="translate(118,40)"><circle r="17" fill="#fff" stroke="#0b0918" stroke-width="2"/><circle r="14" fill="#1e90ff"/><g stroke="#fff" stroke-width="1"><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(0)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(30)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(60)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(90)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(120)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(150)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(180)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(210)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(240)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(270)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(300)"/><line x1="0" y1="-14" x2="0" y2="-11" transform="rotate(330)"/></g><polygon points="0,-10 3,0 0,10 -3,0" fill="#fff" transform="rotate(45)"/><polygon points="0,-10 3,0 -3,0" fill="#ff3b30" transform="rotate(45)"/></g></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">OPEN IN SAFARI</div><div class=tip>Not Chrome, not Instagram</div></div><div class="slide"><div class="num">2</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp2"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp2)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="34" width="130" height="186" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="80" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="160" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="220" width="130" height="38" fill="#f9f9fb"/><rect x="18" y="224" width="114" height="13" rx="6" fill="#e4e4ea"/><text x="75" y="233.5" font-size="6.5" fill="#333" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><text x="24" y="251" font-size="11" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">‹</text><text x="45" y="251" font-size="11" fill="#c7c7cc" font-family="-apple-system,Helvetica,Arial,sans-serif">›</text><g transform="translate(75,246)" stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M-4,-1 h-2 v8 h12 v-8 h-2"/><path d="M0,3 v-10 M-3,-4 l3,-3 l3,3"/></g><g stroke="#0a84ff" stroke-width="1.4" fill="none"><path d="M98,243 q4,-2 7,0 q3,-2 7,0 v8 q-4,-2 -7,0 q-3,-2 -7,0z"/><rect x="121" y="243" width="8" height="8" rx="1.5"/></g><rect class="hl" x="65" y="236" width="20" height="19" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(75,246)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
+<g clip-path="url(#clp2)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="34" width="130" height="186" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="80" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="160" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="220" width="130" height="38" fill="#f9f9fb"/><rect x="18" y="224" width="114" height="13" rx="6" fill="#e4e4ea"/><text x="75" y="233.5" font-size="6.5" fill="#333" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><text x="24" y="251" font-size="11" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">‹</text><text x="45" y="251" font-size="11" fill="#c7c7cc" font-family="-apple-system,Helvetica,Arial,sans-serif">›</text><g transform="translate(75,246)" stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M-4,-1 h-2 v8 h12 v-8 h-2"/><path d="M0,3 v-10 M-3,-4 l3,-3 l3,3"/></g><g stroke="#0a84ff" stroke-width="1.4" fill="none"><path d="M98,243 q4,-2 7,0 q3,-2 7,0 v8 q-4,-2 -7,0 q-3,-2 -7,0z"/><rect x="121" y="243" width="8" height="8" rx="1.5"/></g><rect class="hl" x="65" y="236" width="20" height="19" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(75,246)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">TAP SHARE</div><div class=tip>&nbsp;</div></div><div class="slide"><div class="num">3</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp3"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp3)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="34" width="130" height="186" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="80" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="160" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="220" width="130" height="38" fill="#f9f9fb"/><rect x="18" y="224" width="114" height="13" rx="6" fill="#e4e4ea"/><text x="75" y="233.5" font-size="6.5" fill="#333" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><text x="24" y="251" font-size="11" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">‹</text><text x="45" y="251" font-size="11" fill="#c7c7cc" font-family="-apple-system,Helvetica,Arial,sans-serif">›</text><g transform="translate(75,246)" stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M-4,-1 h-2 v8 h12 v-8 h-2"/><path d="M0,3 v-10 M-3,-4 l3,-3 l3,3"/></g><g stroke="#0a84ff" stroke-width="1.4" fill="none"><path d="M98,243 q4,-2 7,0 q3,-2 7,0 v8 q-4,-2 -7,0 q-3,-2 -7,0z"/><rect x="121" y="243" width="8" height="8" rx="1.5"/></g><rect x="10" y="12" width="130" height="246" fill="#000" opacity=".35"/><rect x="10" y="78" width="130" height="190" rx="12" fill="#f2f2f7"/><image href="icons/apple-touch-icon.png" x="18" y="86" width="18" height="18" style="image-rendering:pixelated"/><text x="42" y="95" font-size="7" fill="#111" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Shiki's Invaders</text><text x="42" y="103" font-size="6" fill="#888" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><rect x="16" y="114" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="126.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Copy</text><text x="126" y="127" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">⧉</text><rect x="16" y="136" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="148.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Add to Reading List</text><text x="126" y="149" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">∞</text><rect x="16" y="158" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="170.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Add Bookmark</text><text x="126" y="171" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">▢</text><rect x="16" y="180" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="192.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Add to Favorites</text><text x="126" y="193" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">☆</text><rect x="16" y="202" width="118" height="19" rx="5" fill="#ffe6f1"/><text x="22" y="214.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Add to Home Screen</text><rect x="117" y="206" width="11" height="11" rx="2.5" fill="none" stroke="#111" stroke-width="1.2"/><path d="M122.5,208.5 v6 M119.5,211.5 h6" stroke="#111" stroke-width="1.2"/><rect class="hl" x="15" y="201" width="120" height="21" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(100,212)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><rect x="16" y="224" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="236.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Find on Page</text><text x="126" y="237" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">⌕</text></g>
+<g clip-path="url(#clp3)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="34" width="130" height="186" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="80" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="160" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="220" width="130" height="38" fill="#f9f9fb"/><rect x="18" y="224" width="114" height="13" rx="6" fill="#e4e4ea"/><text x="75" y="233.5" font-size="6.5" fill="#333" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><text x="24" y="251" font-size="11" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">‹</text><text x="45" y="251" font-size="11" fill="#c7c7cc" font-family="-apple-system,Helvetica,Arial,sans-serif">›</text><g transform="translate(75,246)" stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M-4,-1 h-2 v8 h12 v-8 h-2"/><path d="M0,3 v-10 M-3,-4 l3,-3 l3,3"/></g><g stroke="#0a84ff" stroke-width="1.4" fill="none"><path d="M98,243 q4,-2 7,0 q3,-2 7,0 v8 q-4,-2 -7,0 q-3,-2 -7,0z"/><rect x="121" y="243" width="8" height="8" rx="1.5"/></g><rect x="10" y="12" width="130" height="246" fill="#000" opacity=".35"/><rect x="10" y="78" width="130" height="190" rx="12" fill="#f2f2f7"/><image href="icons/apple-touch-icon.png" x="18" y="86" width="18" height="18" style="image-rendering:pixelated"/><text x="42" y="95" font-size="7" fill="#111" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Cat-astrophe</text><text x="42" y="103" font-size="6" fill="#888" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><rect x="16" y="114" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="126.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Copy</text><text x="126" y="127" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">⧉</text><rect x="16" y="136" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="148.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Add to Reading List</text><text x="126" y="149" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">∞</text><rect x="16" y="158" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="170.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Add Bookmark</text><text x="126" y="171" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">▢</text><rect x="16" y="180" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="192.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Add to Favorites</text><text x="126" y="193" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">☆</text><rect x="16" y="202" width="118" height="19" rx="5" fill="#ffe6f1"/><text x="22" y="214.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Add to Home Screen</text><rect x="117" y="206" width="11" height="11" rx="2.5" fill="none" stroke="#111" stroke-width="1.2"/><path d="M122.5,208.5 v6 M119.5,211.5 h6" stroke="#111" stroke-width="1.2"/><rect class="hl" x="15" y="201" width="120" height="21" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(100,212)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><rect x="16" y="224" width="118" height="19" rx="5" fill="#fff"/><text x="22" y="236.5" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Find on Page</text><text x="126" y="237" font-size="8" fill="#555" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">⌕</text></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">ADD TO HOME SCREEN</div><div class=tip>Scroll down to find it</div></div><div class="slide"><div class="num">4</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp4"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp4)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="12" width="130" height="34" fill="#f9f9fb"/><text x="18" y="38" font-size="7.5" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">Cancel</text><text x="75" y="38" font-size="6.8" fill="#111" text-anchor="middle" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Add to Home Screen</text><text x="128" y="38" font-size="8" fill="#0a84ff" text-anchor="end" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Add</text><rect x="16" y="56" width="118" height="44" rx="8" fill="#fff"/><image href="icons/apple-touch-icon.png" x="22" y="62" width="32" height="32" style="image-rendering:pixelated"/><text x="62" y="76" font-size="8" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif">Shiki's Invaders</text><line x1="62" y1="81" x2="128" y2="81" stroke="#ddd"/><text x="62" y="92" font-size="5.5" fill="#888" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><rect class="hl" x="110" y="26" width="28" height="17" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(122,36)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
+<g clip-path="url(#clp4)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="12" width="130" height="34" fill="#f9f9fb"/><text x="18" y="38" font-size="7.5" fill="#0a84ff" font-family="-apple-system,Helvetica,Arial,sans-serif">Cancel</text><text x="75" y="38" font-size="6.8" fill="#111" text-anchor="middle" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Add to Home Screen</text><text x="128" y="38" font-size="8" fill="#0a84ff" text-anchor="end" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Add</text><rect x="16" y="56" width="118" height="44" rx="8" fill="#fff"/><image href="icons/apple-touch-icon.png" x="22" y="62" width="32" height="32" style="image-rendering:pixelated"/><text x="62" y="76" font-size="8" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif">Cat-astrophe</text><line x1="62" y1="81" x2="128" y2="81" stroke="#ddd"/><text x="62" y="92" font-size="5.5" fill="#888" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><rect class="hl" x="110" y="26" width="28" height="17" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(122,36)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">TAP ADD</div><div class=tip>&nbsp;</div></div><div class="slide"><div class="num">5</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp5"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp5)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><defs><linearGradient id="wp5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fd0"/><stop offset="1" stop-color="#ff6fb0"/></linearGradient></defs><rect x="10" y="12" width="130" height="246" fill="url(#wp5)"/><rect x="19" y="36" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="49" y="36" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="79" y="36" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect x="109" y="36" width="24" height="24" rx="6" fill="#ff375f" opacity=".75"/><rect x="19" y="78" width="24" height="24" rx="6" fill="#5ac8fa" opacity=".75"/><image href="icons/apple-touch-icon.png" x="49" y="78" width="24" height="24" style="image-rendering:pixelated"/><rect x="49" y="78" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="1.2"/><text x="61" y="111" font-size="6.5" fill="#fff" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Shiki</text><rect x="79" y="78" width="24" height="24" rx="6" fill="#af52de" opacity=".75"/><rect x="109" y="78" width="24" height="24" rx="6" fill="#ffd60a" opacity=".75"/><rect x="19" y="120" width="24" height="24" rx="6" fill="#30d158" opacity=".75"/><rect x="49" y="120" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="79" y="120" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="109" y="120" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect class="hl" x="45" y="74" width="32" height="40" rx="8" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(61,92)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><rect x="18" y="222" width="114" height="30" rx="10" fill="#fff" opacity=".25"/></g>
+<g clip-path="url(#clp5)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><defs><linearGradient id="wp5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fd0"/><stop offset="1" stop-color="#ff6fb0"/></linearGradient></defs><rect x="10" y="12" width="130" height="246" fill="url(#wp5)"/><rect x="19" y="36" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="49" y="36" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="79" y="36" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect x="109" y="36" width="24" height="24" rx="6" fill="#ff375f" opacity=".75"/><rect x="19" y="78" width="24" height="24" rx="6" fill="#5ac8fa" opacity=".75"/><image href="icons/apple-touch-icon.png" x="49" y="78" width="24" height="24" style="image-rendering:pixelated"/><rect x="49" y="78" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="1.2"/><text x="61" y="111" font-size="6.5" fill="#fff" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Cat-astrophe</text><rect x="79" y="78" width="24" height="24" rx="6" fill="#af52de" opacity=".75"/><rect x="109" y="78" width="24" height="24" rx="6" fill="#ffd60a" opacity=".75"/><rect x="19" y="120" width="24" height="24" rx="6" fill="#30d158" opacity=".75"/><rect x="49" y="120" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="79" y="120" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="109" y="120" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect class="hl" x="45" y="74" width="32" height="40" rx="8" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(61,92)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><rect x="18" y="222" width="114" height="30" rx="10" fill="#fff" opacity=".25"/></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">PLAY FROM THE ICON</div><div class=tip>Full screen, works offline</div></div></div></div>
   <div id="stepsAnd" style="display:none"><div id="andBtnRow" style="display:none;margin-bottom:10px"><button class="btn" id="andInstall">INSTALL NOW</button></div><div class="slides" id="slAnd"><div class="slide"><div class="num">1</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp6"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp6)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><g transform="translate(75,230)"><circle r="17" fill="#fff" stroke="#0b0918" stroke-width="2"/><path d="M0,0 L0,-14 A14,14 0 0,1 12.1,7z" fill="#ea4335"/><path d="M0,0 L12.1,7 A14,14 0 0,1 -12.1,7z" fill="#fbbc05"/><path d="M0,0 L-12.1,7 A14,14 0 0,1 0,-14z" fill="#34a853"/><circle r="6.5" fill="#fff"/><circle r="5" fill="#4285f4"/></g></g>
+<g clip-path="url(#clp6)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><g transform="translate(75,230)"><circle r="17" fill="#fff" stroke="#0b0918" stroke-width="2"/><path d="M0,0 L0,-14 A14,14 0 0,1 12.1,7z" fill="#ea4335"/><path d="M0,0 L12.1,7 A14,14 0 0,1 -12.1,7z" fill="#fbbc05"/><path d="M0,0 L-12.1,7 A14,14 0 0,1 0,-14z" fill="#34a853"/><circle r="6.5" fill="#fff"/><circle r="5" fill="#4285f4"/></g></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">OPEN IN CHROME</div><div class=tip>&nbsp;</div></div><div class="slide"><div class="num">2</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp7"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp7)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><rect class="hl" x="121" y="22" width="14" height="21" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(128,33)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
+<g clip-path="url(#clp7)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><rect class="hl" x="121" y="22" width="14" height="21" rx="6" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(128,33)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">TAP THE ⋮ MENU</div><div class=tip>Top right corner</div></div><div class="slide"><div class="num">3</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp8"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp8)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><rect x="58" y="30" width="80" height="132" rx="6" fill="#fff" stroke="#ccc"/><text x="66" y="48" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">New tab</text><text x="66" y="68" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">History</text><text x="66" y="88" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Downloads</text><text x="66" y="108" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Bookmarks</text><text x="66" y="128" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Install app</text><rect x="60" y="116" width="76" height="18" rx="4" fill="#ff4f97" opacity=".15"/><rect class="hl" x="60" y="116" width="76" height="18" rx="5" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(110,125)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><text x="66" y="148" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Settings</text></g>
+<g clip-path="url(#clp8)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><rect x="58" y="30" width="80" height="132" rx="6" fill="#fff" stroke="#ccc"/><text x="66" y="48" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">New tab</text><text x="66" y="68" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">History</text><text x="66" y="88" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Downloads</text><text x="66" y="108" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Bookmarks</text><text x="66" y="128" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Install app</text><rect x="60" y="116" width="76" height="18" rx="4" fill="#ff4f97" opacity=".15"/><rect class="hl" x="60" y="116" width="76" height="18" rx="5" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(110,125)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><text x="66" y="148" font-size="7" fill="#111" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="400">Settings</text></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">TAP INSTALL APP</div><div class=tip>Or "Add to Home screen"</div></div><div class="slide"><div class="num">4</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp9"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp9)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">SHIKI'S INVADERS</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><rect x="10" y="12" width="130" height="246" fill="#000" opacity=".45"/><rect x="20" y="80" width="110" height="100" rx="12" fill="#fff"/><image href="icons/apple-touch-icon.png" x="61" y="90" width="28" height="28" style="image-rendering:pixelated"/><text x="75" y="132" font-size="8" fill="#111" text-anchor="middle" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Install app?</text><text x="75" y="143" font-size="6" fill="#666" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">Shiki's Invaders</text><text x="64" y="167" font-size="7" fill="#1a73e8" text-anchor="end" font-family="-apple-system,Helvetica,Arial,sans-serif">Cancel</text><rect x="78" y="157" width="44" height="15" rx="7.5" fill="#1a73e8"/><text x="100" y="167" font-size="7" fill="#fff" text-anchor="middle" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Install</text><rect class="hl" x="76" y="155" width="48" height="19" rx="9" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(100,165)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
+<g clip-path="url(#clp9)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><rect x="10" y="46" width="130" height="212" fill="#0d0b24"/><image href="icons/apple-touch-icon.png" x="45" y="100" width="60" height="60" style="image-rendering:pixelated"/><text x="75" y="180" fill="#ffe9a8" font-size="9" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">CAT-ASTROPHE</text><rect x="10" y="12" width="130" height="34" fill="#fff"/><rect x="16" y="26" width="98" height="14" rx="7" fill="#eef0f3"/><text x="24" y="35.5" font-size="6.3" fill="#333" font-family="-apple-system,Helvetica,Arial,sans-serif">agapestudionyc.github.io</text><g fill="#444"><circle cx="128" cy="28" r="1.6"/><circle cx="128" cy="33" r="1.6"/><circle cx="128" cy="38" r="1.6"/></g><rect x="10" y="12" width="130" height="246" fill="#000" opacity=".45"/><rect x="20" y="80" width="110" height="100" rx="12" fill="#fff"/><image href="icons/apple-touch-icon.png" x="61" y="90" width="28" height="28" style="image-rendering:pixelated"/><text x="75" y="132" font-size="8" fill="#111" text-anchor="middle" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Install app?</text><text x="75" y="143" font-size="6" fill="#666" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif">Cat-astrophe</text><text x="64" y="167" font-size="7" fill="#1a73e8" text-anchor="end" font-family="-apple-system,Helvetica,Arial,sans-serif">Cancel</text><rect x="78" y="157" width="44" height="15" rx="7.5" fill="#1a73e8"/><text x="100" y="167" font-size="7" fill="#fff" text-anchor="middle" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif">Install</text><rect class="hl" x="76" y="155" width="48" height="19" rx="9" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(100,165)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">TAP INSTALL</div><div class=tip>&nbsp;</div></div><div class="slide"><div class="num">5</div><svg viewBox="0 0 150 270" class="ph" aria-hidden="true">
 <rect x="3" y="3" width="144" height="264" rx="20" fill="#0b0918" stroke="#fff" stroke-width="3"/>
 <clipPath id="clp10"><rect x="10" y="12" width="130" height="246" rx="13"/></clipPath>
-<g clip-path="url(#clp10)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><defs><linearGradient id="wp10" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fd0"/><stop offset="1" stop-color="#ff6fb0"/></linearGradient></defs><rect x="10" y="12" width="130" height="246" fill="url(#wp10)"/><rect x="19" y="36" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="49" y="36" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="79" y="36" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect x="109" y="36" width="24" height="24" rx="6" fill="#ff375f" opacity=".75"/><rect x="19" y="78" width="24" height="24" rx="6" fill="#5ac8fa" opacity=".75"/><image href="icons/apple-touch-icon.png" x="49" y="78" width="24" height="24" style="image-rendering:pixelated"/><rect x="49" y="78" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="1.2"/><text x="61" y="111" font-size="6.5" fill="#fff" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Shiki</text><rect x="79" y="78" width="24" height="24" rx="6" fill="#af52de" opacity=".75"/><rect x="109" y="78" width="24" height="24" rx="6" fill="#ffd60a" opacity=".75"/><rect x="19" y="120" width="24" height="24" rx="6" fill="#30d158" opacity=".75"/><rect x="49" y="120" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="79" y="120" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="109" y="120" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect class="hl" x="45" y="74" width="32" height="40" rx="8" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(61,92)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><rect x="18" y="222" width="114" height="30" rx="10" fill="#fff" opacity=".25"/></g>
+<g clip-path="url(#clp10)"><rect x="10" y="12" width="130" height="246" fill="#f2f2f7"/><defs><linearGradient id="wp10" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fd0"/><stop offset="1" stop-color="#ff6fb0"/></linearGradient></defs><rect x="10" y="12" width="130" height="246" fill="url(#wp10)"/><rect x="19" y="36" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="49" y="36" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="79" y="36" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect x="109" y="36" width="24" height="24" rx="6" fill="#ff375f" opacity=".75"/><rect x="19" y="78" width="24" height="24" rx="6" fill="#5ac8fa" opacity=".75"/><image href="icons/apple-touch-icon.png" x="49" y="78" width="24" height="24" style="image-rendering:pixelated"/><rect x="49" y="78" width="24" height="24" rx="6" fill="none" stroke="#fff" stroke-width="1.2"/><text x="61" y="111" font-size="6.5" fill="#fff" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700">Cat-astrophe</text><rect x="79" y="78" width="24" height="24" rx="6" fill="#af52de" opacity=".75"/><rect x="109" y="78" width="24" height="24" rx="6" fill="#ffd60a" opacity=".75"/><rect x="19" y="120" width="24" height="24" rx="6" fill="#30d158" opacity=".75"/><rect x="49" y="120" width="24" height="24" rx="6" fill="#34c759" opacity=".75"/><rect x="79" y="120" width="24" height="24" rx="6" fill="#0a84ff" opacity=".75"/><rect x="109" y="120" width="24" height="24" rx="6" fill="#ff9f0a" opacity=".75"/><rect class="hl" x="45" y="74" width="32" height="40" rx="8" fill="none" stroke="#ff4f97" stroke-width="3"/><g transform="translate(61,92)"><circle class="rip" r="13" fill="none" stroke="#ff4f97" stroke-width="3"/><circle r="5" fill="#ff4f97" opacity=".85"/><text class="fing" x="2" y="26" font-size="22" text-anchor="middle">👆</text></g><rect x="18" y="222" width="114" height="30" rx="10" fill="#fff" opacity=".25"/></g>
 <rect x="55" y="15" width="40" height="9" rx="4.5" fill="#000"/></svg><div class="cap">PLAY FROM THE ICON</div><div class=tip>Full screen, works offline</div></div></div></div>
   <div class="nav"><button class="chip" id="slPrev">&#9664;</button><div class="dots" id="slDots"></div><button class="btn" id="slNext">NEXT</button></div>
   <button class="btn alt" id="skipInstall">PLAY IN BROWSER FOR NOW</button>
 </div></div>
-<div id="letter">
-  <div class="hearts" id="lHearts"></div>
-  <div class="stage" id="lStage">
-    <div class="env" id="lEnv"><div class="back"></div><div class="peek"></div><div class="front"></div><div class="flap"></div><div class="seal"></div></div>
-    <div class="hint">TAP TO OPEN</div>
+<div id="menu" class="overlay show"><canvas id="menuFx"></canvas><canvas id="menuFront"></canvas><div class="card">
+  <div class="mcol mleft">
+    <h1>CAT-<br>ASTROPHE</h1>
+    <p class="sm" id="menuTag">Space kittens are invading.<br>They look cute. They are not.</p>
+    <div id="menuHearts" class="big"></div>
+    <p class="sm" id="menuStats"></p>
   </div>
-  <div class="paper" id="lPaper">
-    <div class="deco"><img src="icons/apple-touch-icon.png" alt=""><span class="ttl">FOR SHIKI</span><img src="icons/apple-touch-icon.png" alt="" style="transform:scaleX(-1)"></div>
-    <div class="hand" id="lText"></div>
-    <button class="btn close" id="lClose">CLOSE</button>
+  <div class="mcol">
+    <button class="btn" id="playBtn">PLAY</button>
+    <div class="row">
+      <button class="btn alt" id="mapBtn" style="min-width:110px">WORLDS</button>
+      <button class="btn gold shopBtn" style="min-width:80px">SHOP</button>
+    </div>
+    <button class="btn gold" id="dailyBtn" style="display:none">DAILY TREAT</button>
+    <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
+    <div class="row"><button class="chip lbBtn" style="color:#ffd84a">TOP SCORES</button><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip fsBtn">FULL SCREEN</button></div>
   </div>
-</div>
-<div id="menu" class="overlay show"><div class="card">
-  <h1>SHIKI'S<br>INVADERS</h1>
-  <p class="sm">Space kittens are invading.<br>They look cute. They are not.</p>
-  <div id="menuHearts" class="big"></div>
-  <button class="btn" id="playBtn">PLAY</button>
-  <div class="row">
-    <button class="btn alt" id="mapBtn" style="min-width:120px">WORLDS</button>
-    <button class="btn gold shopBtn" style="min-width:90px">SHOP</button>
-    <button class="btn gold" id="dailyBtn" style="min-width:120px;display:none">DAILY TREAT</button>
-  </div>
-  <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
-  <div class="row"><button class="chip lbBtn" style="color:#ffd84a">TOP SCORES</button><button class="chip" id="settingsBtn">SETTINGS</button><button class="chip fsBtn">FULL SCREEN</button><button class="chip" id="letterBtn" style="display:none;color:#ff9ec4">YOUR LETTER</button></div>
-  <p class="sm" id="menuStats"></p>
-  <p class="sm" style="color:#ff9ec4">made with love, for Shiki</p>
 </div></div>
 
 <div id="lobby" class="overlay"><div class="card" style="max-width:560px">
@@ -392,8 +368,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <h1>THE END?</h1>
   <p class="sm">Princess Mochi is back to being cute.<br>All 9 lives saved.</p>
   <p class="big" id="endScore"></p>
-  <p class="sm" style="color:#ff9ec4">You're my favorite player, Shiki.</p>
-  <button class="btn gold" id="endLetter">OPEN YOUR LETTER</button>
+  <p class="sm" style="color:#ff9ec4">Thanks for playing!</p>
   <button class="btn alt" id="endBtn">MENU</button>
 </div></div>
 
@@ -403,7 +378,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
 <script>
 'use strict';
 /* =====================================================================
-   SHIKI'S INVADERS — 8-bit landscape shooter
+   CAT-ASTROPHE — 8-bit landscape shooter
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -411,7 +386,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v31';
+const VERSION = 'v32';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -424,11 +399,11 @@ let state = 'menu', G = null, clock = 0;
 const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bomb: 0, shield: 0, nap: 0, magnet: 0,
   kibble: 0, coins: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
 const save = freshSave();
-try { Object.assign(save, JSON.parse(localStorage.getItem('shiki8') || '{}')); } catch (e) {}
+try { Object.assign(save, JSON.parse(localStorage.getItem('cat8') || localStorage.getItem('shiki8') || '{}')); } catch (e) {}
 if (!save.tips) save.tips = {};
 /* old saves kept earned bombs in 'bombs', which the item button never read: move them over once */
 if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
-function persist() { try { localStorage.setItem('shiki8', JSON.stringify(save)); } catch (e) {} }
+function persist() { try { localStorage.setItem('cat8', JSON.stringify(save)); } catch (e) {} }
 /* two campaigns in one save: solo (hers) and co-op (TV). the inactive one lives in save.altCamp */
 const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins'];
 let COOP = false;
@@ -893,17 +868,10 @@ function initStars() { stars = []; for (let i = 0; i < 70; i++) stars.push({ x: 
    ===================================================================== */
 const SHIP_MINY = 120, SHIP_MAXY = BH - 12;
 /* =====================================================================
-   SECRET DIMENSION — a rare portal leads to a POV fight with a very hungry guy
+   SECRET DIMENSION — a rare portal leads to a cosmic POV fight with THE ETERNAL KITTEN
    ===================================================================== */
-const FACE = new Image(); let FACEX = null;
-FACE.onload = () => {
-  const mk2 = col => { const c = document.createElement('canvas'); c.width = FACE.width; c.height = FACE.height; const g = c.getContext('2d'); g.drawImage(FACE, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
-  FACEX = { r: mk2('#ff2050'), c: mk2('#20f0ff'), w: mk2('#ffffff') };
-};
-FACE.onerror = () => { if (!/png$/.test(FACE.src)) FACE.src = 'face.png'; };   // older Safari: no WebP
-FACE.src = 'face.webp';
-const FM = { mouth: 478 / 600, eyes: [[150 / 440, 315 / 600], [285 / 440, 315 / 600]], mw: 0.34, ar: 440 / 600 };
-const SEC_HP = 340, SEC_LIFE = 5, SEC_NAME = 'THE HUNGRY BOYFRIEND';
+const FM = { mouth: 0.74, eyes: [[0.31, 0.47], [0.69, 0.47]], mw: 0.42, ar: 1.12 };
+const SEC_HP = 320, SEC_LIFE = 6, SEC_NAME = 'THE ETERNAL KITTEN';
 SFX.chomp = () => { noise(0.25, 0.35, 300); tone(90, 0.3, 'square', 0.15, 40); };
 SFX.portal = () => { [220, 277, 330, 415, 523].forEach((f, i) => tone(f, 0.25, 'sine', 0.05, f * 2, i * 0.06)); };
 SFX.gulp = () => { tone(200, 0.15, 'sine', 0.12, 80); tone(140, 0.2, 'sine', 0.1, 60, 0.15); };
@@ -913,7 +881,7 @@ function maybeSchedulePortal() {
   if (COOP) { G.portalAt = 0; return; }
   if (/[?&]portal/.test(location.search)) { G.portalAt = 4; return; }
   // exactly once every 10 stages, on a random one of the 10.
-  // If that stage can't host it (boss / too early) or she leaves before it shows,
+  // If that stage can't host it (boss / too early) or the player leaves before it shows,
   // it's carried over to the next stage until it does.
   G.portalAt = 0;
   let b = save.portalBlk;
@@ -956,10 +924,11 @@ function enterSecret() {
   const g = G; g.portal = null; g.shots.length = 0;
   g.secret = {
     t: 0, rx: 0.5, ry: 0.72, life: SEC_LIFE, shots: [], ut: [], parts: [], fireT: 0.5, side: 0, shake: 0, flash: 0, hurtT: 0,
-    chomp: 0, text: null, result: null, endT: 0, rage: false, kits: [], cling: null, scratch: [], saved: 0, combo: 0, comboT: 0, firstBarf: true,
+    chomp: 0, text: null, result: null, endT: 0, rage: false, kits: [], cling: null, scratch: [], saved: 0, combo: 0, comboT: 0, firstBarf: true, asp: 0.56,
     B: { hp: SEC_HP, x: 0.5, y: 0.4, z: -0.9, open: 0, tOpen: 0, mode: 'enter', mt: 0, atkT: 2.5, gag: 0, flash: 0, tx: 0.5, ty: 0.4 },
   };
-  g.secret.text = { big: 'ANOTHER DIMENSION', small: 'SOMETHING IS HUNGRY...', t: 3 };
+  g.secret.flash = 0.9; g.secret.shake = 0.5;
+  g.secret.text = { big: 'ANOTHER DIMENSION', small: 'SOMETHING HUGE IS HUNGRY...', t: 3 };
   Music.start('crazy'); SFX.roar(); renderPanel();
 }
 function exitSecret() {
@@ -977,7 +946,7 @@ function exitSecret() {
   persist(); Music.start(stageTrack(), g.C.mut >= 2 && !g.C.boss ? -3 : 0); renderPanel();
 }
 function faceGeo(B) {
-  const h = Math.max(0.02, 0.6 * (1 + B.z * 1.7)), w = h * FM.ar;   // never negative: canvas refuses negative sizes
+  const h = Math.max(0.02, 0.5 * (1 + B.z * 1.7)), w = h * FM.ar;   // never negative: canvas refuses negative sizes
   return { cx: B.x, cy: B.y, w, h, top: B.y - h / 2, left: B.x - w / 2, my: B.y - h / 2 + h * FM.mouth, gap: h * 0.2 * B.open };
 }
 function secHurtPlayer(n, why) {
@@ -1016,7 +985,7 @@ function updateSecret(dt) {
   // ---- utensils flying at you ----
   for (const u of S.ut) {
     u.t += dt; u.rot += u.spin * dt;
-    if (u.t >= u.dur && !u.dead) { u.dead = true; if (Math.hypot(u.tx - S.rx, u.ty - S.ry) < 0.1) secHurtPlayer(1, u.kind === 'fork' ? 'FORKED!' : u.kind === 'knife' ? 'OUCH!' : 'BONK!'); else spark(u.tx, u.ty, '#cfd8e6', 6); }
+    if (u.t >= u.dur && !u.dead) { u.dead = true; if (Math.hypot(u.tx - S.rx, u.ty - S.ry) < 0.095) secHurtPlayer(1, u.kind === 'bone' ? 'BONK!' : 'TANGLED!'); else spark(u.tx, u.ty, '#7aff6a', 6); }
   }
   S.ut = S.ut.filter(u => !u.dead);
   // ---- kittens launched from his mouth ----
@@ -1026,7 +995,7 @@ function updateSecret(dt) {
     k.trail.push(kitPos(k)); if (k.trail.length > 9) k.trail.shift();
     if (k.t >= k.dur && !k.dead) {
       k.dead = true; S.combo = 0;
-      if (Math.hypot(k.tx - S.rx, k.ty - S.ry) < 0.2 && !S.cling) { S.cling = { type: k.type, t: 1.6, x: k.tx, y: k.ty }; SFX.hiss(); secHurtPlayer(1, 'SCRATCH!'); for (let i = 0; i < 4; i++) S.scratch.push({ x: k.tx + rand(-0.1, 0.1), y: k.ty + rand(-0.1, 0.05), t: 0 }); }
+      if (Math.hypot(k.tx - S.rx, k.ty - S.ry) < 0.18 && !S.cling) { S.cling = { type: k.type, t: 1.6, x: k.tx, y: k.ty }; SFX.hiss(); secHurtPlayer(1, 'SCRATCH!'); for (let i = 0; i < 4; i++) S.scratch.push({ x: k.tx + rand(-0.1, 0.1), y: k.ty + rand(-0.1, 0.05), t: 0 }); }
     }
   }
   S.kits = S.kits.filter(k => !k.dead);
@@ -1035,7 +1004,7 @@ function updateSecret(dt) {
   if (S.comboT > 0) S.comboT -= dt;
   // ---- the hungry guy ----
   const rage = B.hp < SEC_HP * 0.5;
-  if (rage && !S.rage) { S.rage = true; S.text = { big: "HE'S STARVING!", small: 'AND KIND OF ANGRY', t: 2 }; SFX.roar(); S.shake = 0.8; }
+  if (rage && !S.rage) { S.rage = true; S.text = { big: "IT'S STARVING!", small: 'THE DIMENSION IS GLITCHING', t: 2 }; SFX.roar(); S.shake = 0.8; }
   B.open += (B.tOpen - B.open) * Math.min(1, dt * 8);
   const swayX = 0.5 + Math.sin(S.t * (rage ? 0.95 : 0.7)) * (rage ? 0.24 : 0.17), swayY = 0.4 + Math.sin(S.t * 1.15) * 0.04;
   switch (B.mode) {
@@ -1048,8 +1017,8 @@ function updateSecret(dt) {
       B.atkT -= dt;
       if (B.atkT <= 0) {
         const r0 = S.firstBarf ? 0 : rand(); S.firstBarf = false;
-        if (r0 < 0.38) { B.mode = 'barf'; B.mt = 0; B.spawnT = 0.7; S.text = { big: 'OPEN WIIIDE!', small: 'HE ATE TOO MANY KITTENS', t: 1.4 }; SFX.growl(); }
-        else if (r0 < (rage ? 0.72 : 0.66)) { B.mode = 'windup'; B.mt = 0; B.gag = 0; S.text = { big: "HE'S HUNGRY!", small: 'SHOOT INTO HIS MOUTH!', t: 1.6 }; SFX.growl(); }
+        if (r0 < 0.38) { B.mode = 'barf'; B.mt = 0; B.spawnT = 0.7; S.text = { big: 'OPEN WIIIDE!', small: 'IT ATE TOO MANY KITTENS', t: 1.6 }; SFX.growl(); }
+        else if (r0 < (rage ? 0.72 : 0.66)) { B.mode = 'windup'; B.mt = 0; B.gag = 0; S.text = { big: "IT'S HUNGRY!", small: 'SHOOT INTO ITS MOUTH!', t: 1.8 }; SFX.growl(); }
         else { B.mode = 'throw'; B.mt = 0; }
       }
       break;
@@ -1057,52 +1026,52 @@ function updateSecret(dt) {
       B.x += (swayX - B.x) * dt * 2; B.tOpen = 0.45;
       if (B.mt > 0.35 && !B.thrown) {
         B.thrown = true;
-        const n = rage ? irand(3, 5) : irand(2, 3), g = faceGeo(B);
-        for (let i = 0; i < n; i++) S.ut.push({ kind: ['fork', 'knife', 'spoon'][irand(0, 2)], x0: g.cx + rand(-0.05, 0.05), y0: g.my, tx: clamp(S.rx + rand(-0.17, 0.17), 0.08, 0.92), ty: clamp(S.ry + rand(-0.1, 0.12), 0.45, 0.93), t: -i * 0.18, dur: rage ? 1.15 : 1.45, rot: rand(TAU), spin: rand(-9, 9), hp: 3 });
+        const n = rage ? irand(2, 4) : irand(1, 3), g = faceGeo(B);
+        for (let i = 0; i < n; i++) S.ut.push({ kind: ['yarn', 'bone', 'yarn'][irand(0, 2)], x0: g.cx + rand(-0.05, 0.05), y0: g.my, tx: clamp(S.rx + rand(-0.17, 0.17), 0.08, 0.92), ty: clamp(S.ry + rand(-0.1, 0.12), 0.45, 0.93), t: -i * 0.22, dur: rage ? 1.3 : 1.65, rot: rand(TAU), spin: rand(-9, 9), hp: 3 });
       }
-      if (B.mt > 0.9) { B.mode = 'idle'; B.mt = 0; B.thrown = false; B.atkT = rage ? rand(1.3, 2) : rand(2, 3); }
+      if (B.mt > 0.9) { B.mode = 'idle'; B.mt = 0; B.thrown = false; B.atkT = rage ? rand(1.5, 2.2) : rand(2.2, 3.1); }
       break;
     case 'windup':
       B.tOpen = 1; B.z += (-0.12 - B.z) * dt * 4; S.shake = Math.max(S.shake, 0.15);
-      if (B.mt > 0.9) { B.mode = 'lunge'; B.mt = 0; B.tx = S.rx; B.ty = S.ry; }
+      if (B.mt > 1.15) { B.mode = 'lunge'; B.mt = 0; B.tx = S.rx; B.ty = S.ry; }
       break;
     case 'lunge': {
-      const dur = rage ? 2.1 : 2.5, p = B.mt / dur;
-      B.tx += (S.rx - B.tx) * dt * (rage ? 1.6 : 1.1); B.ty += (S.ry - B.ty) * dt * 1.1;
+      const dur = rage ? 2.3 : 2.7, p = B.mt / dur;
+      B.tx += (S.rx - B.tx) * dt * (rage ? 1.2 : 0.8); B.ty += (S.ry - B.ty) * dt * 0.8;
       B.z = -0.12 + p * p * 1.0; { const fg = faceGeo(B); B.x += (B.tx - B.x) * dt * 2.6 * p; B.y += (B.ty - (fg.my + fg.gap / 2 - B.y) - B.y) * dt * 2.6 * p; } B.tOpen = 1;
-      if (B.gag >= (rage ? 16 : 12)) {
-        B.mode = 'choke'; B.mt = 0; B.hp -= 28; B.flash = 0.4; S.shake = 0.7;
-        S.text = { big: '*COUGH* *COUGH*', small: 'HE CHOKED ON THE FISH!', t: 1.6 }; SFX.boom();
-        for (let i = 0; i < 24; i++) S.parts.push({ x: B.x, y: faceGeo(B).my, vx: rand(-0.5, 0.5), vy: rand(-0.6, 0.1), t: 0, life: 1, col: i % 2 ? '#7fd4ff' : '#ffd84a', r: rand(4, 9) });
+      if (B.gag >= (rage ? 14 : 10)) {
+        B.mode = 'choke'; B.mt = 0; B.hp -= 30; B.flash = 0.4; S.shake = 0.7;
+        S.text = { big: 'HAIRBALL!', small: 'IT CHOKED ON THE FISH!', t: 1.6 }; SFX.boom();
+        for (let i = 0; i < 24; i++) S.parts.push({ x: B.x, y: faceGeo(B).my, vx: rand(-0.5, 0.5), vy: rand(-0.6, 0.1), t: 0, life: 1, col: i % 2 ? '#00f0ff' : '#ff2e88', r: rand(4, 9) });
         if (B.hp <= 0) secWin();
       } else if (p >= 1) {
         B.mode = 'recoil'; B.mt = 0; S.chomp = 0.9; SFX.chomp(); secHurtPlayer(2, 'CHOMP!');
-        if (!S.result) setTimeout(() => { if (G && G.secret === S && !S.result) S.text = { big: 'PTUI!', small: 'HE SPAT YOU OUT', t: 1.2 }; }, 650);
+        if (!S.result) setTimeout(() => { if (G && G.secret === S && !S.result) S.text = { big: 'PTUI!', small: 'IT SPAT YOU OUT', t: 1.2 }; }, 650);
       }
       break;
     }
     case 'barf': {
-      const len = rage ? 4.2 : 3.4;
+      const len = rage ? 3.8 : 3.0;
       B.x += (swayX - B.x) * dt * (rage ? 1.6 : 0.8); B.y += (swayY - B.y) * dt; B.z += (0.05 - B.z) * dt * 3;
       B.tOpen = B.mt < len ? 1 : 0; S.shake = Math.max(S.shake, B.mt < len && B.mt > 0.7 ? 0.06 : 0);
       B.spawnT -= dt;
-      if (B.mt < len && B.spawnT <= 0) {
-        B.spawnT = rage ? rand(0.18, 0.3) : rand(0.28, 0.42);
+      if (B.mt < len && B.spawnT <= 0 && S.kits.filter(k => !k.happy).length < (rage ? 5 : 4)) {
+        B.spawnT = rage ? rand(0.25, 0.38) : rand(0.36, 0.5);
         const g = faceGeo(B), type = NORMAL_TYPES.concat(CANDY_TYPES)[irand(0, 9)], aim = rand() < 0.55;
         S.kits.push({ type, x0: g.cx + rand(-0.03, 0.03), y0: g.my + g.gap / 2, tx: aim ? clamp(S.rx + rand(-0.08, 0.08), 0.1, 0.9) : rand(0.08, 0.92), ty: aim ? clamp(S.ry + rand(-0.08, 0.08), 0.2, 0.9) : rand(0.25, 0.95),
-          curve: rand(-0.25, 0.25), t: 0, dur: rage ? rand(1.2, 1.6) : rand(1.5, 2), rot: rand(-0.5, 0.5), spin: rand(-3, 3), hp: 3, hit: 0, trail: [] });
+          curve: rand(-0.25, 0.25), t: 0, dur: rage ? rand(1.45, 1.85) : rand(1.8, 2.3), rot: rand(-0.5, 0.5), spin: rand(-3, 3), hp: 3, hit: 0, trail: [] });
         if (rand() < 0.35) SFX.meow();
       }
-      if (B.mt > len + 0.6) { B.mode = 'idle'; B.mt = 0; B.atkT = rage ? rand(1.2, 1.8) : rand(1.8, 2.6); }
+      if (B.mt > len + 0.6) { B.mode = 'idle'; B.mt = 0; B.atkT = rage ? rand(1.4, 2) : rand(2, 2.8); }
       break;
     }
     case 'choke':
       B.tOpen = 0.3 + Math.abs(Math.sin(B.mt * 14)) * 0.4; B.z += (-0.3 - B.z) * dt * 3; B.x += Math.sin(B.mt * 40) * 0.004;
-      if (B.mt > 1.6) { B.mode = 'idle'; B.mt = 0; B.atkT = 1.5; }
+      if (B.mt > 1.6) { B.mode = 'idle'; B.mt = 0; B.atkT = 2; }
       break;
     case 'recoil':
       B.tOpen = 0; B.z += (0 - B.z) * dt * 3;
-      if (B.mt > 1.3) { B.mode = 'idle'; B.mt = 0; B.atkT = 1.6; }
+      if (B.mt > 1.3) { B.mode = 'idle'; B.mt = 0; B.atkT = 2.2; }
       break;
   }
 }
@@ -1112,7 +1081,7 @@ function secShotHit(x, y) {
   for (const u of S.ut) {
     if (u.dead || u.t < 0) continue;
     const p = clamp(u.t / u.dur, 0, 1), ux = u.x0 + (u.tx - u.x0) * p, uy = u.y0 + (u.ty - u.y0) * p, sz = 0.03 + p * p * 0.12;
-    if (Math.hypot(ux - x, uy - y) < sz + 0.02) { u.hp--; spark(x, y, '#ffffff', 3); if (u.hp <= 0) { u.dead = true; spark(ux, uy, '#cfd8e6', 10); SFX.pop(); } return; }
+    if (Math.hypot(ux - x, uy - y) < sz + 0.02) { u.hp--; spark(x, y, '#ffffff', 3); if (u.hp <= 0) { u.dead = true; spark(ux, uy, '#7aff6a', 10); SFX.pop(); } return; }
   }
   let best = null, bp = -1;
   for (const k of S.kits) { if (k.happy) continue; const p = k.t / k.dur, q = kitPos(k), sz = kitSize(k); if (p > bp && Math.hypot(q[0] - x, q[1] - y) < Math.max(0.055, sz * 0.5)) { best = k; bp = p; } }
@@ -1121,179 +1090,286 @@ function secShotHit(x, y) {
     if (best.hp <= 0) {
       const q = kitPos(best); best.happy = true; best.t = 0; best.hx = q[0]; best.hy = q[1]; best.hvx = (q[0] < 0.5 ? -1 : 1) * rand(0.4, 0.8); best.hvy = rand(-0.9, -0.5); best.hsz = kitSize(best);
       S.saved++; S.combo++; S.comboT = 1.2; G.score += 50 * S.combo; SFX.pop(); if (S.combo % 3 === 0) SFX.cuteMeow();
-      for (let i = 0; i < 8; i++) S.parts.push({ x: q[0], y: q[1], vx: rand(-0.4, 0.4), vy: rand(-0.6, -0.1), t: 0, life: rand(0.7, 1.2), col: ['#ff4f97', '#ff9ec4', '#ffffff'][i % 3], r: rand(4, 8), heart: true });
+      for (let i = 0; i < 8; i++) S.parts.push({ x: q[0], y: q[1], vx: rand(-0.4, 0.4), vy: rand(-0.6, -0.1), t: 0, life: rand(0.7, 1.2), col: ['#ff2e88', '#00f0ff', '#ffffff'][i % 3], r: rand(4, 8), heart: true });
     }
     return;
   }
   if (B.mode === 'enter' || S.result) return;
   const g = faceGeo(B);
-  const inMouth = B.open > 0.35 && Math.abs(x - g.cx) < g.w * FM.mw / 2 && y > g.my - g.h * 0.03 && y < g.my + g.gap + g.h * 0.03;
-  const ex = (x - g.cx) / (g.w * 0.5), ey = (y - (g.top + g.h * 0.48 + g.gap / 2)) / (g.h * 0.52);
-  if (inMouth) { B.hp -= 3; B.flash = 0.06; if (B.mode === 'lunge') B.gag++; spark(x, y, '#ff8a3a', 4); }
-  else if (ex * ex + ey * ey < 1) { B.hp -= 1; B.flash = 0.05; spark(x, y, '#ffe9a8', 2); }
+  const gw = g.w * (S.asp || 0.56);
+  const inMouth = B.open > 0.35 && Math.abs(x - g.cx) < gw * FM.mw / 2 + 0.01 && y > g.my - g.h * 0.04 && y < g.my + g.gap + g.h * 0.04;
+  const ex = (x - g.cx) / (gw * 0.5), ey = (y - (g.top + g.h * 0.48 + g.gap / 2)) / (g.h * 0.52);
+  if (inMouth) { B.hp -= 3; B.flash = 0.06; if (B.mode === 'lunge') B.gag++; spark(x, y, '#00f0ff', 4); }
+  else if (ex * ex + ey * ey < 1) { B.hp -= 1; B.flash = 0.05; spark(x, y, '#ffe66d', 2); }
   else return;
   if (B.hp <= 0) secWin();
 }
 function kitPos(k) { const p = clamp(k.t / k.dur, 0, 1), e = p * p; return [k.x0 + (k.tx - k.x0) * e + Math.sin(p * Math.PI) * k.curve, k.y0 + (k.ty - k.y0) * e - Math.sin(p * Math.PI) * 0.12]; }
 function kitSize(k) { const p = clamp(k.t / k.dur, 0, 1); return 0.035 + p * p * p * 0.32; }
-function drawKitten(ctx, type, frame, x, y, s, rot, white, U) {
-  let spr = catSprite(type, frame, { cute: CANDY_TYPES.includes(type) }); if (white) spr = catSprite(type, frame, { white: true, cute: CANDY_TYPES.includes(type) });
-  const w = s * U, h = w * spr.height / spr.width;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, -w / 2, -h / 2, w, h); ctx.imageSmoothingEnabled = true; ctx.restore();
-}
 function secWin() {
   const S = G.secret, B = S.B; if (S.result) return;
   B.hp = 0; S.result = 'win'; S.endT = 4.2; S.shake = 1; S.flash = 0.6; S.ut.length = 0;
-  S.kits.length = 0; S.cling = null; S.text = { big: 'MWAH!', small: S.saved ? `HE JUST WANTED A KISS · ${S.saved} KITTENS SAVED` : 'HE JUST WANTED A KISS', t: 4.2 }; SFX.clear();
-  for (let i = 0; i < 60; i++) S.parts.push({ x: B.x, y: B.y, vx: rand(-0.7, 0.7), vy: rand(-0.8, 0.3), t: 0, life: rand(1.2, 2.4), col: ['#ff4f97', '#ff9ec4', '#ffffff'][i % 3], r: rand(5, 12), heart: true });
+  S.kits.length = 0; S.cling = null; S.text = { big: 'PURRRRR...', small: S.saved ? `IT JUST WANTED SNACKS · ${S.saved} KITTENS SAVED` : 'IT JUST WANTED SNACKS', t: 4.2 }; SFX.clear();
+  for (let i = 0; i < 60; i++) S.parts.push({ x: B.x, y: B.y, vx: rand(-0.7, 0.7), vy: rand(-0.8, 0.3), t: 0, life: rand(1.2, 2.4), col: ['#ff2e88', '#00f0ff', '#ffe66d'][i % 3], r: rand(5, 12), heart: true });
 }
 
-/* ---------- drawing (full resolution, not pixel art) ---------- */
+/* ---------- drawing: cosmic dimension, soft 3D shading (full resolution, no pixel art) ---------- */
+const SEC_FONT = n => `800 ${n}px "Avenir Next", "Helvetica Neue", "Segoe UI", Arial, sans-serif`;
+function secText(ctx, txt, x, y, size, glow) {
+  ctx.font = SEC_FONT(size); ctx.lineJoin = 'round';
+  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = size * 0.8;
+  ctx.lineWidth = size * 0.14; ctx.strokeStyle = 'rgba(10,4,30,.85)'; ctx.strokeText(txt, x, y);
+  ctx.fillStyle = '#fff'; ctx.fillText(txt, x, y); ctx.restore();
+}
+function shade(hex, f) {   // f < 0 darker, f > 0 lighter
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, bl = n & 255;
+  const t = f < 0 ? 0 : 255, p = Math.abs(f);
+  r = Math.round(r + (t - r) * p); g = Math.round(g + (t - g) * p); bl = Math.round(bl + (t - bl) * p);
+  return `rgb(${r},${g},${bl})`;
+}
+function sphere(ctx, x, y, r, base, lx = -0.35, ly = -0.4) {
+  const g = ctx.createRadialGradient(x + r * lx, y + r * ly, r * 0.05, x, y, r * 1.05);
+  g.addColorStop(0, shade(base, 0.55)); g.addColorStop(0.35, base); g.addColorStop(0.85, shade(base, -0.45)); g.addColorStop(1, shade(base, -0.7));
+  return g;
+}
+// liquid nebula painted once per size, then drifted every frame
+function nebulaCanvas(W, H) {
+  const key = W + 'x' + H; if (nebulaCanvas.key === key) return nebulaCanvas.c;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#04020c'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+  const cols = ['120,40,255', '255,60,170', '0,200,255', '255,150,60', '60,255,200'], U = Math.min(W, H);
+  for (let i = 0; i < 110; i++) { const cx = r() * W, cy = r() * H, rad = U * (0.08 + r() * 0.35), cl = cols[i % 5]; const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(${cl},.1)`); g.addColorStop(1, `rgba(${cl},0)`); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad * (1 + r()), rad, r() * TAU, 0, TAU); x.fill(); }
+  for (let i = 0; i < 380; i++) { const s = r() * 1.8 * U / 400; x.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.6})`; x.fillRect(r() * W, r() * H, s, s); }
+  nebulaCanvas.key = key; nebulaCanvas.c = c; return c;
+}
+function drawCosmicBG(ctx, W, H, S) {
+  const t = S.t, U = Math.min(W, H), neb = nebulaCanvas(W, H), z = 1.12 + Math.sin(t * 0.15) * 0.04;
+  ctx.drawImage(neb, -W * (z - 1) / 2 + Math.sin(t * 0.2) * W * 0.04, -H * (z - 1) / 2 + Math.cos(t * 0.17) * H * 0.03, W * z, H * z);
+  // flowing ribbons of light
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const cols = S.rage ? ['255,60,90', '255,140,60', '255,60,170'] : ['120,40,255', '255,60,170', '0,200,255', '255,150,60', '60,255,200'];
+  for (let k = 0; k < 7; k++) {
+    const y0 = H * (0.12 + k * 0.13), cl = cols[k % cols.length];
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) { const px = i / 40 * W, py = y0 + Math.sin(i * 0.3 + k + t * (0.6 + k * 0.08)) * U * 0.07 + Math.sin(i * 0.09 + k * 2 - t * 0.3) * U * 0.1; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.strokeStyle = `rgba(${cl},.13)`; ctx.lineWidth = U * (0.03 + k * 0.004); ctx.stroke();
+    ctx.strokeStyle = `rgba(${cl},.4)`; ctx.lineWidth = Math.max(1, U * 0.003); ctx.stroke();
+  }
+  // twinkles
+  for (let i = 0; i < 40; i++) { const fr = v => v - Math.floor(v), sx = fr(Math.sin(i * 12.9898) * 43758.5453) * W, sy = fr(Math.sin(i * 78.233) * 12345.678) * H, a = Math.max(0, Math.sin(t * 2 + i * 1.7)); ctx.fillStyle = `rgba(255,255,255,${a})`; const s = U * 0.004 * a; ctx.fillRect(sx - s, sy, s * 2 + 1, 1); ctx.fillRect(sx, sy - s, 1, s * 2 + 1); }
+  ctx.restore();
+  if (S.rage) { const p = 0.18 + Math.sin(t * 5) * 0.08, vg = ctx.createRadialGradient(W / 2, H / 2, U * 0.3, W / 2, H / 2, U); vg.addColorStop(0, 'rgba(255,0,60,0)'); vg.addColorStop(1, `rgba(255,0,60,${p})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
+}
 function drawSecret(ctx, W, H) {
   const S = G.secret, B = S.B, U = Math.min(W, H), t = S.t;
+  S.asp = H / W;
   ctx.save();
   if (S.shake > 0) ctx.translate(rand(-1, 1) * S.shake * U * 0.03, rand(-1, 1) * S.shake * U * 0.03);
-  // tunnel
-  const vx = W * (0.5 + Math.sin(t * 0.5) * 0.06), vy = H * (0.42 + Math.cos(t * 0.37) * 0.04);
-  const bg = ctx.createRadialGradient(vx, vy, 0, vx, vy, U * 0.9);
-  bg.addColorStop(0, '#000'); bg.addColorStop(0.35, `hsl(${(t * 40) % 360},70%,12%)`); bg.addColorStop(1, `hsl(${(t * 40 + 120) % 360},80%,22%)`);
-  ctx.fillStyle = bg; ctx.fillRect(-W, -H, W * 3, H * 3);
-  for (let k = 0; k < 16; k++) {
-    const f = ((t * (S.rage ? 0.55 : 0.4) + k / 16) % 1), r = f * f * U * 1.1;
-    ctx.strokeStyle = `hsla(${(t * 90 + k * 22) % 360},100%,62%,${f * 0.9})`; ctx.lineWidth = 1 + f * U * 0.025;
-    ctx.beginPath();
-    for (let a = 0; a <= 24; a++) { const ang = a / 24 * TAU, wob = 1 + Math.sin(ang * 5 + t * 3 + k) * 0.07 * (S.rage ? 2 : 1); const px = vx + Math.cos(ang + t * 0.3) * r * wob, py = vy + Math.sin(ang + t * 0.3) * r * 0.85 * wob; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.closePath(); ctx.stroke();
-  }
-  for (let k = 0; k < 40; k++) { const ang = k * 2.39 + t * 0.2, f = ((t * 0.9 + k * 0.137) % 1); const r1 = f * f * U, r2 = r1 + f * U * 0.08; ctx.strokeStyle = `rgba(255,255,255,${f * 0.7})`; ctx.lineWidth = 1 + f * 2; ctx.beginPath(); ctx.moveTo(vx + Math.cos(ang) * r1, vy + Math.sin(ang) * r1); ctx.lineTo(vx + Math.cos(ang) * r2, vy + Math.sin(ang) * r2); ctx.stroke(); }
-  // the face
-  try { drawHungryFace(ctx, W, H, S, B); } catch (err) { render.dirty = true; if (!drawSecret.rep) { drawSecret.rep = 1; window.__err && window.__err('face: ' + err.message); } }
-  // kittens (far first) with rainbow trails
+  drawCosmicBG(ctx, W, H, S);
+  try { drawEternalKitten(ctx, W, H, S, B); } catch (err) { render.dirty = true; if (!drawSecret.rep) { drawSecret.rep = 1; window.__err && window.__err('boss: ' + err.message); } }
+  // kittens (far first) with comet trails
   for (const k of [...S.kits].sort((a, b) => (a.happy ? 2 : a.t / a.dur) - (b.happy ? 2 : b.t / b.dur))) {
-    if (k.happy) { drawKitten(ctx, k.type, 'happy', k.hx * W, k.hy * H, k.hsz * (1 - k.t * 0.4), k.rot, false, U); continue; }
+    if (k.happy) { drawKit3D(ctx, k.type, k.hx * W, k.hy * H, k.hsz * U * (1 - k.t * 0.4), k.rot, false, 'happy', 1 - k.t / 1.4); continue; }
     const sz = kitSize(k), q = kitPos(k);
-    k.trail.forEach((tp, i) => { ctx.globalAlpha = (i / k.trail.length) * 0.55; ctx.fillStyle = `hsl(${(i * 40 + S.t * 500) % 360},100%,62%)`; ctx.beginPath(); ctx.arc(tp[0] * W, tp[1] * H, sz * U * 0.18 * (i / k.trail.length + 0.3), 0, TAU); ctx.fill(); });
-    ctx.globalAlpha = 1;
-    drawKitten(ctx, k.type, k.t / k.dur > 0.7 ? 'throw' : (Math.floor(S.t * 6) % 2 ? 'idle' : 'alt'), q[0] * W, q[1] * H, sz, k.rot, k.hit > 0 && (k.hit -= 1 / 60) > 0, U);
+    if (k.trail.length > 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; k.trail.forEach((tp, i) => { if (!i) return; const pr = k.trail[i - 1]; ctx.strokeStyle = `hsla(${(i * 30 + S.t * 200) % 360},100%,65%,${i / k.trail.length * 0.5})`; ctx.lineWidth = sz * U * 0.35 * (i / k.trail.length); ctx.beginPath(); ctx.moveTo(pr[0] * W, pr[1] * H); ctx.lineTo(tp[0] * W, tp[1] * H); ctx.stroke(); }); ctx.restore(); }
+    drawKit3D(ctx, k.type, q[0] * W, q[1] * H, sz * U, k.rot, k.hit > 0 && (k.hit -= 1 / 60) > 0, 'angry', 1);
   }
-  // utensils
-  for (const u of S.ut) { if (u.t < 0) continue; const p = clamp(u.t / u.dur, 0, 1), x = (u.x0 + (u.tx - u.x0) * p) * W, y = (u.y0 + (u.ty - u.y0) * p) * H, sz = (0.03 + p * p * 0.12) * U; drawUtensil(ctx, u.kind, x, y, sz, u.rot); }
-  // particles
+  for (const u of S.ut) { if (u.t < 0) continue; const p = clamp(u.t / u.dur, 0, 1), x = (u.x0 + (u.tx - u.x0) * p) * W, y = (u.y0 + (u.ty - u.y0) * p) * H, sz = (0.03 + p * p * 0.12) * U; drawYarn(ctx, u.kind, x, y, sz, u.rot); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const p of S.parts) {
     const a = 1 - p.t / p.life; ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = p.col;
     if (p.heart) { ctx.font = `${Math.round(p.r * 3 * U / 400)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('♥', p.x * W, p.y * H); }
-    else { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r * U / 400, 0, TAU); ctx.fill(); }
+    else { const rr = p.r * U / 400, g = ctx.createRadialGradient(p.x * W, p.y * H, 0, p.x * W, p.y * H, rr * 2); g.addColorStop(0, '#fff'); g.addColorStop(0.3, p.col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(p.x * W - rr * 2, p.y * H - rr * 2, rr * 4, rr * 4); }
   }
-  ctx.globalAlpha = 1;
-  // fish shots flying into depth
+  ctx.restore();
   for (const sh of S.shots) { const p = sh.t / sh.dur, x = (sh.sx + (sh.tx - sh.sx) * p) * W, y = (sh.sy + (sh.ty - sh.sy) * p) * H, sz = U * (0.035 * (1 - p) + 0.008); drawFish(ctx, x, y, sz, Math.atan2(sh.ty - sh.sy, sh.tx - sh.sx)); }
-  // paws
   drawPaw(ctx, W * 0.14, H * (1.02 + (S.side ? 0.015 : 0)), U * 0.11, -0.35);
   drawPaw(ctx, W * 0.86, H * (1.02 + (S.side ? 0 : 0.015)), U * 0.11, 0.35);
   // reticle
-  const rx = S.rx * W, ry = S.ry * H, rr = U * (0.04 + Math.sin(t * 8) * 0.004);
-  ctx.strokeStyle = S.hurtT > 0 && Math.floor(t * 12) % 2 ? '#ffffff' : '#ff4f97'; ctx.lineWidth = Math.max(2, U * 0.007);
-  ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.stroke();
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(rx + dx * rr * 0.5, ry + dy * rr * 0.5); ctx.lineTo(rx + dx * rr * 1.5, ry + dy * rr * 1.5); ctx.stroke(); }
-  // scratches + kitten stuck on the screen
-  for (const sc of S.scratch) { const a = Math.max(0, 1 - sc.t / 2.2); ctx.strokeStyle = `rgba(255,255,255,${a * 0.9})`; ctx.lineWidth = U * 0.008; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo((sc.x - 0.06 + i * 0.03) * W, (sc.y - 0.09) * H); ctx.lineTo((sc.x + i * 0.03) * W, (sc.y + 0.09) * H); ctx.stroke(); } }
-  if (S.cling) { const c = S.cling, sl = c.t < 0.5 ? (0.5 - c.t) * 1.4 : 0; drawKitten(ctx, c.type, Math.floor(c.t * 8) % 2 ? 'throw' : 'alt', c.x * W, (c.y + sl) * H, 0.55, Math.sin(c.t * 20) * 0.08, false, U); }
-  // chomp jaws
+  const rx = S.rx * W, ry = S.ry * H, rr = U * (0.045 + Math.sin(t * 8) * 0.004), hurt = S.hurtT > 0 && Math.floor(t * 12) % 2;
+  ctx.save(); ctx.shadowColor = hurt ? '#ff3d6e' : '#7ff6ff'; ctx.shadowBlur = U * 0.02; ctx.strokeStyle = hurt ? '#ff3d6e' : '#ffffff'; ctx.lineWidth = Math.max(2, U * 0.005); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(rx + dx * rr * 0.55, ry + dy * rr * 0.55); ctx.lineTo(rx + dx * rr * 1.45, ry + dy * rr * 1.45); }
+  ctx.stroke(); ctx.restore();
+  for (const sc of S.scratch) { const a = Math.max(0, 1 - sc.t / 2.2); ctx.strokeStyle = `rgba(255,255,255,${a * 0.85})`; ctx.lineWidth = U * 0.009; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo((sc.x - 0.06 + i * 0.03) * W, (sc.y - 0.09) * H); ctx.lineTo((sc.x + i * 0.03) * W, (sc.y + 0.09) * H); ctx.stroke(); } }
+  if (S.cling) { const c = S.cling, sl = c.t < 0.5 ? (0.5 - c.t) * 1.4 : 0; drawKit3D(ctx, c.type, c.x * W, (c.y + sl) * H, 0.5 * U, Math.sin(c.t * 20) * 0.08, false, 'angry', 1); }
   if (S.chomp > 0) {
     const c = S.chomp / 0.9, close = c > 0.55 ? (1 - c) / 0.45 : c / 0.55, jh = H * 0.5 * Math.min(1, close);
-    ctx.fillStyle = '#2a0008'; ctx.fillRect(0, 0, W, jh); ctx.fillRect(0, H - jh, W, jh);
-    ctx.fillStyle = '#fff8e8'; const n = 7, tw = W / n;
-    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(i * tw, jh); ctx.lineTo(i * tw + tw / 2, jh + tw * 0.7); ctx.lineTo(i * tw + tw, jh); ctx.fill(); ctx.beginPath(); ctx.moveTo(i * tw, H - jh); ctx.lineTo(i * tw + tw / 2, H - jh - tw * 0.7); ctx.lineTo(i * tw + tw, H - jh); ctx.fill(); }
+    const jg = ctx.createLinearGradient(0, 0, 0, H); jg.addColorStop(0, '#2a0510'); jg.addColorStop(0.5, '#7a1830'); jg.addColorStop(1, '#2a0510');
+    ctx.fillStyle = jg; ctx.fillRect(0, 0, W, jh); ctx.fillRect(0, H - jh, W, jh);
+    const n = 7, tw = W / n;
+    for (let i = 0; i < n; i++) for (const [y, d] of [[jh, 1], [H - jh, -1]]) { const tg = ctx.createLinearGradient(i * tw, 0, i * tw + tw, 0); tg.addColorStop(0, '#d9d2c0'); tg.addColorStop(0.5, '#ffffff'); tg.addColorStop(1, '#bfb6a2'); ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(i * tw + tw * 0.08, y); ctx.lineTo(i * tw + tw / 2, y + d * tw * 0.6); ctx.lineTo(i * tw + tw * 0.92, y); ctx.fill(); }
   }
   // HUD
-  const fs = Math.round(U * 0.028), font = n => `${n}px "Press Start 2P", monospace`;
-  ctx.textAlign = 'center'; ctx.font = font(fs);
+  const fs = Math.round(U * 0.03);
+  ctx.textAlign = 'center';
   if (B.mode !== 'enter') {
-    const bw = W * 0.7, bx = (W - bw) / 2, by = H * 0.03, pct = clamp(B.hp / SEC_HP, 0, 1);
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bx - 3, by - 3, bw + 6, fs * 0.9 + 6);
-    ctx.fillStyle = S.rage ? `hsl(${(t * 400) % 360},100%,60%)` : '#ff4f97'; ctx.fillRect(bx, by, bw * pct, fs * 0.9);
-    ctx.fillStyle = '#ffe9a8'; ctx.fillText(SEC_NAME, W / 2, by + fs * 2.3);
+    const bw = W * 0.56, bx = (W - bw) / 2, by = H * 0.035, bh = Math.max(4, fs * 0.45), pct = clamp(B.hp / SEC_HP, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, by, bw, bh);
+    const hb = ctx.createLinearGradient(bx, 0, bx + bw, 0); hb.addColorStop(0, '#7a5cff'); hb.addColorStop(0.6, '#ff6fd0'); hb.addColorStop(1, '#ffd27a');
+    ctx.save(); ctx.shadowColor = '#ff6fd0'; ctx.shadowBlur = fs; ctx.fillStyle = hb; ctx.fillRect(bx, by, bw * pct, bh); ctx.restore();
+    secText(ctx, SEC_NAME, W / 2, by + bh + fs * 1.4, fs, '#b48cff');
   }
-  ctx.textAlign = 'center'; ctx.font = `${Math.round(fs * 1.9)}px sans-serif`;
-  for (let i = 0; i < SEC_LIFE; i++) { ctx.fillStyle = i < S.life ? '#ff4f97' : 'rgba(255,255,255,.2)'; ctx.fillText('♥', W / 2 + (i - (SEC_LIFE - 1) / 2) * fs * 2.1, H * 0.975); }
-  if (S.combo >= 2 && S.comboT > 0) { ctx.textAlign = 'right'; ctx.font = font(Math.round(fs * 1.3)); ctx.lineWidth = Math.max(3, fs * 0.3); ctx.strokeStyle = '#000'; const ct = `x${S.combo} KITTENS SAVED!`; ctx.strokeText(ct, W * 0.97, H * 0.2); ctx.fillStyle = `hsl(${(S.t * 300) % 360},100%,70%)`; ctx.fillText(ct, W * 0.97, H * 0.2); }
+  ctx.font = `${Math.round(fs * 1.6)}px sans-serif`;
+  for (let i = 0; i < SEC_LIFE; i++) { const x = W / 2 + (i - (SEC_LIFE - 1) / 2) * fs * 1.8; ctx.fillStyle = i < S.life ? '#ff6fb0' : 'rgba(255,255,255,.15)'; ctx.fillText('♥', x, H * 0.975); }
+  if (S.combo >= 2 && S.comboT > 0) { ctx.textAlign = 'right'; secText(ctx, `x${S.combo} KITTENS SAVED!`, W * 0.97, H * 0.2, Math.round(fs * 1.1), '#7ff6ff'); }
   if (S.text && S.text.t > 0 && (S.text.t > 0.3 || Math.floor(t * 10) % 2)) {
-    ctx.textAlign = 'center'; ctx.lineWidth = Math.max(3, fs * 0.35); ctx.strokeStyle = '#000';
-    ctx.font = font(Math.round(fs * 2)); ctx.strokeText(S.text.big, W / 2, H * 0.56); ctx.fillStyle = '#ffffff'; ctx.fillText(S.text.big, W / 2, H * 0.56);
-    if (S.text.small) { ctx.font = font(fs); ctx.strokeText(S.text.small, W / 2, H * 0.62); ctx.fillStyle = '#ffe9a8'; ctx.fillText(S.text.small, W / 2, H * 0.62); }
+    ctx.textAlign = 'center';
+    secText(ctx, S.text.big, W / 2, H * 0.56, Math.round(fs * 2.2), '#ff6fd0');
+    if (S.text.small) secText(ctx, S.text.small, W / 2, H * 0.63, fs, '#7a5cff');
   }
-  // vignette + flash
-  const vg = ctx.createRadialGradient(W / 2, H / 2, U * 0.35, W / 2, H / 2, U * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, S.hurtT > 0 ? 'rgba(160,0,30,.6)' : 'rgba(0,0,0,.6)');
+  const vg = ctx.createRadialGradient(W / 2, H / 2, U * 0.45, W / 2, H / 2, U * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, S.hurtT > 0 ? 'rgba(255,0,60,.5)' : 'rgba(2,0,10,.6)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-  if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.8, S.flash)})`; ctx.fillRect(0, 0, W, H); }
+  if (S.flash > 0) { ctx.fillStyle = `rgba(255,240,255,${Math.min(0.85, S.flash)})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
-function drawHungryFace(ctx, W, H, S, B) {
-  if (!FACE.complete || !FACE.width) return;
-  const g = faceGeo(B), fw = g.w * H, fh = g.h * H, x0 = g.cx * W - fw / 2, y0 = g.top * H, my = FM.mouth * FACE.height, gap = g.gap * H;
-  const alpha = B.mode === 'enter' ? clamp(B.mt / 1.5, 0, 1) : 1;
+// big 3D ginger cat head inside box (x0, y0, fw, fh)
+function drawKittyBody(ctx, x0, y0, fw, fh, S, B, rage, ext, cavity) {
+  const cx = x0 + fw / 2, hcy = y0 + fh * 0.56 + ext / 2, hrx = fw * 0.47, hry = fh * 0.43 + ext / 2;
+  const fur = rage ? '#ff7a3d' : '#f7a24f';
+  // ears (behind the head)
+  for (const s of [-1, 1]) {
+    const bx = cx + s * fw * 0.3, tipx = cx + s * fw * 0.42, tipy = y0 + fh * 0.0;
+    ctx.beginPath(); ctx.moveTo(cx + s * fw * 0.1, y0 + fh * 0.27); ctx.quadraticCurveTo(tipx - s * fw * 0.04, tipy + fh * 0.06, tipx, tipy); ctx.quadraticCurveTo(cx + s * fw * 0.48, y0 + fh * 0.25, cx + s * fw * 0.46, y0 + fh * 0.42); ctx.closePath();
+    const eg = ctx.createLinearGradient(bx, tipy, bx - s * fw * 0.1, y0 + fh * 0.4); eg.addColorStop(0, shade(fur, -0.35)); eg.addColorStop(0.5, fur); eg.addColorStop(1, shade(fur, -0.2)); ctx.fillStyle = eg; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx + s * fw * 0.17, y0 + fh * 0.27); ctx.quadraticCurveTo(tipx - s * fw * 0.05, tipy + fh * 0.1, tipx - s * fw * 0.015, tipy + fh * 0.07); ctx.quadraticCurveTo(cx + s * fw * 0.42, y0 + fh * 0.26, cx + s * fw * 0.4, y0 + fh * 0.36); ctx.closePath();
+    const ig = ctx.createLinearGradient(0, tipy, 0, y0 + fh * 0.36); ig.addColorStop(0, '#ff8fb5'); ig.addColorStop(1, '#a8406a'); ctx.fillStyle = ig; ctx.fill();
+  }
+  // head sphere
+  ctx.beginPath(); ctx.ellipse(cx, hcy, hrx, hry, 0, 0, TAU);
+  const hg = ctx.createRadialGradient(cx - hrx * 0.35, hcy - hry * 0.45, hrx * 0.05, cx, hcy, hrx * 1.05);
+  hg.addColorStop(0, shade(fur, 0.55)); hg.addColorStop(0.4, fur); hg.addColorStop(0.85, shade(fur, -0.4)); hg.addColorStop(1, shade(fur, -0.65));
+  ctx.fillStyle = hg; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, hcy, hrx, hry, 0, 0, TAU); ctx.clip();
+  // tabby stripes on the forehead
+  ctx.strokeStyle = shade(fur, -0.35); ctx.lineCap = 'round'; ctx.globalAlpha = 0.55;
+  for (const [dx, len, w] of [[0, 0.16, 0.022], [-0.07, 0.12, 0.018], [0.07, 0.12, 0.018]]) { ctx.lineWidth = fw * w; ctx.beginPath(); ctx.moveTo(cx + dx * fw, hcy - hry * 0.98); ctx.lineTo(cx + dx * fw * 0.8, hcy - hry * 0.98 + len * fh); ctx.stroke(); }
+  for (const s of [-1, 1]) for (const k of [0, 1]) { ctx.lineWidth = fw * 0.02; ctx.beginPath(); ctx.moveTo(cx + s * hrx * 1.02, hcy + hry * (0.05 + k * 0.2)); ctx.quadraticCurveTo(cx + s * hrx * 0.82, hcy + hry * (0.12 + k * 0.2), cx + s * hrx * 0.7, hcy + hry * (0.02 + k * 0.2)); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // cosmic rim light
+  ctx.globalCompositeOperation = 'lighter';
+  const rim = ctx.createRadialGradient(cx - hrx * 0.1, hcy - hry * 0.15, Math.min(hrx, hry) * 0.8, cx, hcy, Math.max(hrx, hry) * 1.02); rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, rage ? 'rgba(255,40,80,.35)' : 'rgba(120,90,255,.4)');
+  ctx.fillStyle = rim; ctx.fillRect(x0, y0, fw, fh + ext);
+  ctx.globalCompositeOperation = 'source-over';
+  if (B.flash > 0.03) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x0, y0, fw, fh + ext); }
+  ctx.restore();
+  if (cavity) cavity();
+  // white muzzle
+  for (const s of [-1, 1]) { const mx = cx + s * fw * 0.085, my = y0 + fh * 0.7; ctx.beginPath(); ctx.ellipse(mx, my, fw * 0.11, fh * 0.085, 0, 0, TAU); const mg = ctx.createRadialGradient(mx - fw * 0.03, my - fh * 0.03, 0, mx, my, fw * 0.12); mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.7, '#f3e4d2'); mg.addColorStop(1, '#c9ad92'); ctx.fillStyle = mg; ctx.fill(); }
+  // eyes
+  const blink = !rage && B.mode === 'idle' && (S.t % 3.4) < 0.12, angry = rage || B.mode === 'lunge';
+  for (const [ex, ey] of FM.eyes) {
+    const px = x0 + ex * fw, py = y0 + ey * fh, ew = fw * 0.11, eh = fh * 0.105;
+    ctx.beginPath(); ctx.ellipse(px, py, ew * 1.12, eh * 1.12, 0, 0, TAU); ctx.fillStyle = 'rgba(40,15,5,.55)'; ctx.fill();   // socket shadow
+    if (blink) { ctx.strokeStyle = shade(fur, -0.6); ctx.lineWidth = fh * 0.012; ctx.beginPath(); ctx.moveTo(px - ew, py); ctx.quadraticCurveTo(px, py + eh * 0.4, px + ew, py); ctx.stroke(); continue; }
+    ctx.beginPath(); ctx.ellipse(px, py, ew, eh, 0, 0, TAU);
+    const ig = ctx.createRadialGradient(px, py + eh * 0.3, 0, px, py, ew * 1.1);
+    if (angry) { ig.addColorStop(0, '#fff2a0'); ig.addColorStop(0.45, '#ff6a2a'); ig.addColorStop(1, '#5a0a0a'); } else { ig.addColorStop(0, '#f4ffb0'); ig.addColorStop(0.45, '#7fd94a'); ig.addColorStop(1, '#0f3d1f'); }
+    ctx.fillStyle = ig; ctx.fill();
+    const lx = clamp((S.rx - B.x) * 0.08, -0.035, 0.035) * fw, pw = angry ? ew * 0.14 : ew * 0.38;
+    ctx.beginPath(); ctx.ellipse(px + lx, py, pw, eh * 0.85, 0, 0, TAU); ctx.fillStyle = '#05030a'; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.ellipse(px - ew * 0.38, py - eh * 0.42, ew * 0.22, eh * 0.17, -0.5, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + ew * 0.35, py + eh * 0.4, ew * 0.08, 0, TAU); ctx.fill();
+    if (angry) { ctx.strokeStyle = shade(fur, -0.6); ctx.lineWidth = fh * 0.02; ctx.lineCap = 'round'; const s = ex < 0.5 ? 1 : -1; ctx.beginPath(); ctx.moveTo(px - s * ew * 1.1, py - eh * 1.4); ctx.lineTo(px + s * ew * 0.6, py - eh * 0.95); ctx.stroke(); }
+  }
+  // nose
+  const nx = cx, ny = y0 + fh * 0.63;
+  ctx.beginPath(); ctx.moveTo(nx - fw * 0.045, ny - fh * 0.012); ctx.quadraticCurveTo(nx, ny - fh * 0.03, nx + fw * 0.045, ny - fh * 0.012); ctx.quadraticCurveTo(nx + fw * 0.01, ny + fh * 0.04, nx, ny + fh * 0.042); ctx.quadraticCurveTo(nx - fw * 0.01, ny + fh * 0.04, nx - fw * 0.045, ny - fh * 0.012);
+  const ng = ctx.createLinearGradient(0, ny - fh * 0.03, 0, ny + fh * 0.04); ng.addColorStop(0, '#ffa3c2'); ng.addColorStop(1, '#b8436d'); ctx.fillStyle = ng; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(nx - fw * 0.012, ny - fh * 0.008, fw * 0.012, fh * 0.007, 0, 0, TAU); ctx.fill();
+  if (B.open < 0.1) { ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = fh * 0.008; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(nx, ny + fh * 0.04); ctx.lineTo(nx, ny + fh * 0.07); ctx.quadraticCurveTo(nx - fw * 0.04, ny + fh * 0.1, nx - fw * 0.075, ny + fh * 0.075); ctx.moveTo(nx, ny + fh * 0.07); ctx.quadraticCurveTo(nx + fw * 0.04, ny + fh * 0.1, nx + fw * 0.075, ny + fh * 0.075); ctx.stroke(); }
+  // whiskers
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1, fh * 0.004); ctx.lineCap = 'round';
+  for (const s of [-1, 1]) for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(cx + s * fw * 0.17, y0 + fh * (0.7 + k * 0.025)); ctx.quadraticCurveTo(cx + s * fw * 0.4, y0 + fh * (0.67 + k * 0.05), cx + s * fw * 0.62, y0 + fh * (0.66 + k * 0.09)); ctx.stroke(); }
+}
+function drawEternalKitten(ctx, W, H, S, B) {
+  const g = faceGeo(B), fw = g.w * H, fh = g.h * H, x0 = g.cx * W - fw / 2, y0 = g.top * H, gap = g.gap * H, mY = y0 + fh * FM.mouth;
+  const alpha = B.mode === 'enter' ? clamp(B.mt / 1.5, 0, 1) : 1, rage = S.rage && S.result !== 'win';
   ctx.save(); try { ctx.globalAlpha = alpha;
-  // halo
-  const hal = ctx.createRadialGradient(g.cx * W, (g.top + g.h * 0.5) * H, fh * 0.2, g.cx * W, (g.top + g.h * 0.5) * H, fh * 0.75);
-  hal.addColorStop(0, `hsla(${(S.t * 120) % 360},100%,60%,.55)`); hal.addColorStop(1, 'hsla(0,0%,0%,0)');
-  ctx.fillStyle = hal; ctx.fillRect(x0 - fw, y0 - fh * 0.3, fw * 3, fh * 1.8);
-  // mouth cavity
-  if (gap > 1) {
-    const mx = g.cx * W, mcy = y0 + fh * FM.mouth + gap / 2, mw = fw * FM.mw;
-    ctx.fillStyle = '#3a0010'; ctx.beginPath(); ctx.ellipse(mx, mcy, mw / 2, gap / 2 + fh * 0.02, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#d94a6a'; ctx.beginPath(); ctx.ellipse(mx, mcy + gap * 0.3, mw * 0.3, gap * 0.22, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#fffaf0'; const tn = 6, tw = mw * 0.8 / tn;
-    for (let i = 0; i < tn; i++) { const tx = mx - mw * 0.4 + i * tw; ctx.fillRect(tx + 1, mcy - gap / 2 - fh * 0.005, tw - 2, Math.min(gap * 0.22, fh * 0.035)); ctx.fillRect(tx + 1, mcy + gap / 2 - Math.min(gap * 0.2, fh * 0.03) + fh * 0.005, tw - 2, Math.min(gap * 0.2, fh * 0.03)); }
-    if (B.open > 0.7) { ctx.strokeStyle = 'rgba(220,240,255,.6)'; ctx.lineWidth = 2; for (const k of [-0.25, 0.1, 0.3]) { ctx.beginPath(); ctx.moveTo(mx + mw * k, mcy - gap / 2); ctx.quadraticCurveTo(mx + mw * k + 3, mcy, mx + mw * k, mcy + gap / 2 - 2); ctx.stroke(); } }
-  }
-  // face in two halves (jaw drops)
-  const glitch = S.rage && Math.floor(S.t * 7) % 5 === 0;
-  const slices = S.rage ? 18 : 1;
-  const drawPart = (img, sy, sh, dy, ox) => {
-    if (slices === 1 || img !== FACE) { ctx.drawImage(img, 0, sy, FACE.width, sh, x0 + ox, dy, fw, sh / FACE.height * fh); return; }
-    const n = Math.max(1, Math.round(slices * sh / FACE.height)), step = sh / n;
-    for (let i = 0; i < n; i++) { const wob = Math.sin((sy + i * step) * 0.05 + S.t * 6) * fw * 0.012; ctx.drawImage(img, 0, sy + i * step, FACE.width, step + 0.5, x0 + ox + wob, dy + i * step / FACE.height * fh, fw, step / FACE.height * fh + 2); }
-  };
-  const both = (img, ox) => { drawPart(img, my - 2, FACE.height - my + 2, y0 + fh * FM.mouth + gap - 2 / FACE.height * fh, ox); drawPart(img, 0, my, y0, ox); };
-  both(FACE, 0);
-  if (FACEX && (glitch || B.mode === 'lunge')) {
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * 0.45;
-    both(FACEX.r, -fw * 0.025); both(FACEX.c, fw * 0.025);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = alpha;
-  }
-  if (FACEX && B.flash > 0.03) { ctx.globalAlpha = 0.28; both(FACEX.w, 0); ctx.globalAlpha = alpha; }
-  // glowing eyes when starving
-  if ((S.rage || B.mode === 'lunge') && S.result !== 'win') {
-    ctx.globalCompositeOperation = 'lighter';
-    for (const [ex, ey] of FM.eyes) { const px = x0 + ex * fw, py = y0 + ey * fh, r = fw * 0.07; const eg = ctx.createRadialGradient(px, py, 0, px, py, r); eg.addColorStop(0, 'rgba(255,60,60,.95)'); eg.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = eg; ctx.fillRect(px - r, py - r, r * 2, r * 2); }
+  // aura
+  ctx.globalCompositeOperation = 'lighter';
+  const hal = ctx.createRadialGradient(g.cx * W, y0 + fh * 0.55, fh * 0.3, g.cx * W, y0 + fh * 0.55, fh * 1.0);
+  hal.addColorStop(0, rage ? 'rgba(255,60,80,.45)' : 'rgba(150,100,255,.4)'); hal.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = hal; ctx.fillRect(x0 - fw, y0 - fh * 0.5, fw * 3, fh * 2);
+  ctx.globalCompositeOperation = 'source-over';
+  // mouth: a little galaxy inside, opened as a hole in the face
+  const cavity = gap > 1 ? () => {
+    const mx = g.cx * W, mcy = mY + gap / 2, mw = fw * FM.mw * (0.7 + 0.3 * B.open), mh = gap / 2 + fh * 0.035;
+    ctx.beginPath(); ctx.ellipse(mx, mcy, mw / 2, mh, 0, 0, TAU);
+    const mg = ctx.createRadialGradient(mx, mcy, 0, mx, mcy, mw / 2); mg.addColorStop(0, '#000'); mg.addColorStop(0.55, '#14021f'); mg.addColorStop(0.85, '#4a0a2a'); mg.addColorStop(1, '#8a2a3a');
+    ctx.fillStyle = mg; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 70; i++) { const a = i * 0.35 + S.t * 2.5, r = (i / 70) * Math.max(mw / 2, mh); ctx.fillStyle = `hsla(${(i * 4 + S.t * 60) % 360},100%,70%,${1 - i / 70})`; ctx.fillRect(mx + Math.cos(a) * r, mcy + Math.sin(a) * r * 0.6, 2, 2); }
     ctx.globalCompositeOperation = 'source-over';
-  }
+    ctx.beginPath(); ctx.ellipse(mx, mcy + mh * 0.75, mw * 0.26, mh * 0.4, 0, 0, TAU); ctx.fillStyle = sphere(ctx, mx, mcy + mh * 0.75, mw * 0.26, '#e0567f'); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(60,10,20,.8)'; ctx.lineWidth = fh * 0.012; ctx.beginPath(); ctx.ellipse(mx, mcy, mw / 2, mh, 0, 0, TAU); ctx.stroke();
+    for (const s of [-1, 1]) for (const [ty, d] of [[mcy - mh * 0.92, 1], [mcy + mh * 0.92, -1]]) {
+      const fx = mx + s * mw * 0.24, fl = Math.min(mh * (d > 0 ? 0.7 : 0.45), fh * 0.1);
+      ctx.beginPath(); ctx.moveTo(fx - fw * 0.022, ty); ctx.lineTo(fx, ty + d * fl); ctx.lineTo(fx + fw * 0.022, ty);
+      const tg = ctx.createLinearGradient(fx - fw * 0.022, 0, fx + fw * 0.022, 0); tg.addColorStop(0, '#d8d0c0'); tg.addColorStop(0.5, '#fff'); tg.addColorStop(1, '#b8ae9c'); ctx.fillStyle = tg; ctx.fill();
+    }
+  } : null;
+  const jit = rage ? Math.sin(S.t * 40) * fw * 0.004 : 0;
+  drawKittyBody(ctx, x0 + jit, y0, fw, fh, S, B, rage, gap * 0.9, cavity);
   } finally { ctx.restore(); }
 }
-function drawUtensil(ctx, kind, x, y, s, rot) {
+// a fluffy round 3D kitten, colored by its type
+function drawKit3D(ctx, type, x, y, size, rot, white, mood, alpha) {
+  const T = CAT_TYPES[type] || CAT_TYPES.ginger, base = T.o, r = size * 0.42;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = Math.max(0, alpha);
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * r * 0.25, -r * 0.7); ctx.lineTo(s * r * 0.85, -r * 1.25); ctx.lineTo(s * r * 0.92, -r * 0.35); ctx.closePath(); ctx.fillStyle = shade(base, -0.25); ctx.fill(); ctx.beginPath(); ctx.moveTo(s * r * 0.4, -r * 0.68); ctx.lineTo(s * r * 0.8, -r * 1.05); ctx.lineTo(s * r * 0.82, -r * 0.5); ctx.closePath(); ctx.fillStyle = '#ff9ec4'; ctx.fill(); }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = sphere(ctx, 0, 0, r, base); ctx.fill();
+  if (T.d && type !== 'snow') { ctx.save(); ctx.clip(); ctx.fillStyle = shade(T.d, 0); ctx.globalAlpha *= 0.6; ctx.beginPath(); ctx.ellipse(r * 0.45, -r * 0.55, r * 0.5, r * 0.35, 0.4, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.beginPath(); ctx.ellipse(0, r * 0.38, r * 0.42, r * 0.28, 0, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+  if (mood === 'happy') {
+    ctx.strokeStyle = '#2a1020'; ctx.lineWidth = r * 0.09; ctx.lineCap = 'round';
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * r * 0.36, -r * 0.05, r * 0.15, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,110,160,.5)'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * r * 0.58, r * 0.2, r * 0.14, r * 0.08, 0, 0, TAU); ctx.fill(); }
+  } else {
+    const ec = T.e && T.e !== K ? T.e : '#ffd84a';
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(s * r * 0.36, -r * 0.05, r * 0.17, r * 0.2, 0, 0, TAU); ctx.fillStyle = ec; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(s * r * 0.36, -r * 0.05, r * 0.05, r * 0.17, 0, 0, TAU); ctx.fillStyle = '#0a0410'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * r * 0.31, -r * 0.14, r * 0.05, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#2a1020'; ctx.lineWidth = r * 0.08; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s * r * 0.58, -r * 0.38); ctx.lineTo(s * r * 0.16, -r * 0.24); ctx.stroke();
+    }
+    ctx.fillStyle = '#ff6f9f'; ctx.beginPath(); ctx.moveTo(-r * 0.08, r * 0.22); ctx.lineTo(r * 0.08, r * 0.22); ctx.lineTo(0, r * 0.32); ctx.fill();
+  }
+  if (white) { ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); }
+  ctx.restore();
+}
+function drawYarn(ctx, kind, x, y, s, rot) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  const metal = ctx.createLinearGradient(-s * 0.2, 0, s * 0.2, 0); metal.addColorStop(0, '#8d97a8'); metal.addColorStop(0.5, '#f4f7ff'); metal.addColorStop(1, '#8d97a8');
-  ctx.fillStyle = metal; ctx.strokeStyle = '#2a2a3a'; ctx.lineWidth = Math.max(1, s * 0.04);
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-s * 0.07, 0, s * 0.14, s * 0.9, s * 0.05) : ctx.rect(-s * 0.07, 0, s * 0.14, s * 0.9); ctx.fill(); ctx.stroke();
-  if (kind === 'fork') { ctx.beginPath(); ctx.rect(-s * 0.2, -s * 0.15, s * 0.4, s * 0.17); ctx.fill(); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.rect(-s * 0.2 + i * s * 0.11, -s * 0.55, s * 0.07, s * 0.42); ctx.fill(); ctx.stroke(); } }
-  else if (kind === 'knife') { ctx.beginPath(); ctx.moveTo(-s * 0.1, 0); ctx.lineTo(-s * 0.1, -s * 0.7); ctx.quadraticCurveTo(s * 0.18, -s * 0.5, s * 0.12, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  else { ctx.beginPath(); ctx.ellipse(0, -s * 0.3, s * 0.2, s * 0.3, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
+  if (kind === 'bone') {
+    const bg = ctx.createLinearGradient(0, -s * 0.15, 0, s * 0.15); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#a9a08f');
+    ctx.fillStyle = bg; ctx.fillRect(-s * 0.55, -s * 0.06, s * 1.1, s * 0.12);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * s * 0.55, sy * s * 0.1, s * 0.13, 0, TAU); ctx.fillStyle = sphere(ctx, sx * s * 0.55, sy * s * 0.1, s * 0.13, '#e8e0cc'); ctx.fill(); }
+  } else {
+    const r = s * 0.45; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = sphere(ctx, 0, 0, r, '#ff5fa2'); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(255,220,240,.55)'; ctx.lineWidth = Math.max(1, r * 0.08);
+    for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.ellipse(0, 0, r * 1.1, Math.abs(i) * r * 0.3 + r * 0.05, 0.6, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = '#ff5fa2'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.beginPath(); ctx.moveTo(r * 0.9, r * 0.3); ctx.quadraticCurveTo(r * 1.6, r * 0.6, r * 1.3, r * 1.4); ctx.stroke();
+  }
   ctx.restore();
 }
 function drawFish(ctx, x, y, s, ang) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  ctx.fillStyle = '#7fd4ff'; ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.45, 0, 0, TAU); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-s * 0.8, 0); ctx.lineTo(-s * 1.4, -s * 0.5); ctx.lineTo(-s * 1.4, s * 0.5); ctx.fill();
-  ctx.fillStyle = '#1a0f26'; ctx.beginPath(); ctx.arc(s * 0.5, -s * 0.1, s * 0.12, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s * 0.8, 0); ctx.lineTo(-s * 1.4, -s * 0.55); ctx.lineTo(-s * 1.4, s * 0.55); ctx.closePath(); ctx.fillStyle = '#2f8fd6'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.45, 0, 0, TAU);
+  const fg = ctx.createLinearGradient(0, -s * 0.45, 0, s * 0.45); fg.addColorStop(0, '#d8f6ff'); fg.addColorStop(0.4, '#5fc8ff'); fg.addColorStop(1, '#1a5f9e'); ctx.fillStyle = fg; ctx.fill();
+  ctx.fillStyle = '#05030a'; ctx.beginPath(); ctx.arc(s * 0.5, -s * 0.08, s * 0.12, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.12, s * 0.04, 0, TAU); ctx.fill();
   ctx.restore();
 }
 function drawPaw(ctx, x, y, s, rot) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  ctx.fillStyle = '#f7a24f'; ctx.strokeStyle = '#1a0f26'; ctx.lineWidth = Math.max(2, s * 0.06);
-  ctx.beginPath(); ctx.ellipse(0, s * 0.3, s * 0.75, s * 1.1, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ff9ec4';
-  ctx.beginPath(); ctx.ellipse(0, s * 0.05, s * 0.3, s * 0.24, 0, 0, TAU); ctx.fill();
-  for (const [bx, by] of [[-0.42, -0.42], [-0.14, -0.62], [0.14, -0.62], [0.42, -0.42]]) { ctx.beginPath(); ctx.ellipse(bx * s, by * s, s * 0.12, s * 0.15, 0, 0, TAU); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(0, s * 0.3, s * 0.75, s * 1.1, 0, 0, TAU); ctx.fillStyle = sphere(ctx, 0, s * 0.3, s * 0.95, '#f7a24f', -0.3, -0.6); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.ellipse(0, s * 0.3, s * 0.75, s * 1.1, 0, 0, TAU); const rim = ctx.createRadialGradient(0, s * 0.5, s * 0.5, 0, s * 0.3, s * 1.1); rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, 'rgba(120,90,255,.45)'); ctx.fillStyle = rim; ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+  ctx.beginPath(); ctx.ellipse(0, s * 0.05, s * 0.3, s * 0.24, 0, 0, TAU); ctx.fillStyle = sphere(ctx, 0, s * 0.05, s * 0.3, '#ff8fb5'); ctx.fill();
+  for (const [bx, by] of [[-0.42, -0.42], [-0.14, -0.62], [0.14, -0.62], [0.42, -0.42]]) { ctx.beginPath(); ctx.ellipse(bx * s, by * s, s * 0.12, s * 0.15, 0, 0, TAU); ctx.fillStyle = sphere(ctx, bx * s, by * s, s * 0.14, '#ff8fb5'); ctx.fill(); }
   ctx.restore();
 }
 
@@ -1984,7 +2060,7 @@ function dbg() {
   dbgFrames++; const now = performance.now(); if (now - dbgT > 1000) { dbgFps = dbgFrames; dbgFrames = 0; dbgT = now; } else return;
   if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9998;background:rgba(0,0,0,.8);color:#7dff5a;font:11px monospace;padding:4px 8px;white-space:pre;pointer-events:none'; document.body.appendChild(dbgEl); }
   const S = G && G.secret;
-  dbgEl.textContent = `${VERSION} ${state} fps:${dbgFps} canvas:${fcv.width}x${fcv.height} sbuf:${sbuf.width}x${sbuf.height} dpr:${DPR}\nface:${FACE.complete ? FACE.naturalWidth + 'x' + FACE.naturalHeight : 'loading'} ${FACE.src.split('/').pop()} fx:${FACEX ? 1 : 0} lost:${dbgLost}` + (S ? `\nsecret t:${S.t.toFixed(1)} mode:${S.B.mode} z:${S.B.z.toFixed(2)} hp:${Math.round(S.B.hp)}` : '');
+  dbgEl.textContent = `${VERSION} ${state} fps:${dbgFps} canvas:${fcv.width}x${fcv.height} sbuf:${sbuf.width}x${sbuf.height} dpr:${DPR}\nlost:${dbgLost}` + (S ? `\nsecret t:${S.t.toFixed(1)} mode:${S.B.mode} z:${S.B.z.toFixed(2)} hp:${Math.round(S.B.hp)}` : '');
 }
 function render() {
   b.imageSmoothingEnabled = false;
@@ -1999,7 +2075,7 @@ function render() {
     finally { fctx.imageSmoothingEnabled = true; fctx.drawImage(sbuf, 0, 0, fcv.width, fcv.height); dbg(); }
     return;
   }
-  if (G && (state === 'play' || state === 'paused' || state === 'results' || state === 'out')) drawGame(); else drawAttract();
+  if (G && (state === 'play' || state === 'paused' || state === 'results' || state === 'out')) drawGame(); else { drawAttract(); if (state === 'menu') drawMenuScene(); }
   fctx.setTransform(1, 0, 0, 1, 0, 0);
   fctx.imageSmoothingEnabled = false;
   const fw = fcv.width, fh = fcv.height;
@@ -2201,6 +2277,180 @@ function drawAttract() {
 }
 
 /* =====================================================================
+   LIVING MENU — the start screen evolves during the first playthrough:
+   a few cute kittens at world 1, a full-blown invasion by world 9,
+   then calm (sleepy kittens, golden portal) once the game is beaten.
+   ===================================================================== */
+const MF = { cats: [], parts: [], scratch: [], key: '', t: 0, last: 0, LW: 0, LH: 150, bg: null, card: null, flashT: 0 };
+const mfBack = $('menuFx'), mfFront = $('menuFront'), mfb = mfBack.getContext('2d'), mff = mfFront.getContext('2d');
+const MF_TAGS = [
+  [1, 'Space kittens are invading.<br>They look cute. They are not.'],
+  [3, "They're getting bolder.<br>Don't pet the red-eyed ones."],
+  [5, 'Something is wrong<br>with the kittens...'],
+  [7, 'The invasion is<br>out of control.'],
+  [9, 'THIS IS THE<br>CAT-ASTROPHE.'],
+];
+function menuPhase() {
+  if (save.won) return { calm: true, w: 9, p: 0 };
+  const w = clamp(worldOf(save.unlocked || 1), 1, 9);
+  return { calm: false, w, p: (w - 1) / 8 };
+}
+function mfCardRect() {
+  const c = $('menu').querySelector('.card').getBoundingClientRect(), k = MF.LH / Math.max(1, innerHeight);
+  return { x: c.left * k, y: c.top * k, w: c.width * k, h: c.height * k };
+}
+function mfMakeCat(ph, kind, i) {
+  const p = ph.p, r = Math.random;
+  let mut = 0;
+  if (!ph.calm) { if (p >= 0.75) mut = r() < 0.75 ? 3 : 2; else if (p >= 0.5) mut = r() < 0.6 ? 2 : 1; else if (p >= 0.25) mut = r() < 0.5 ? 1 : 0; }
+  const tent = mut >= 2 && r() < 0.65 ? (mut === 3 ? 6 : 4) : 0;
+  const types = ph.calm || p < 0.5 ? NORMAL_TYPES.concat(CANDY_TYPES) : NORMAL_TYPES;
+  return { kind, type: types[(i * 7 + Math.floor(r() * 10)) % types.length], mut, tent, x: 0, y: 0, t: r() * 10, per: rand(5, 9), side: ['b', 'l', 'r'][i % 3], u: r(), vx: rand(-12, 12) * (1 + p), vy: rand(-8, 8) * (1 + p), petT: 0, fleeT: 0, flip: r() < 0.5, sc: kind === 'float' && p > 0.6 && r() < 0.3 ? 2 : 1 };
+}
+function mfSetup() {
+  const ph = menuPhase(), LW = Math.round(MF.LH * innerWidth / Math.max(1, innerHeight)), key = `${ph.calm}|${ph.w}|${LW}`;
+  if (MF.key === key) return ph;
+  MF.key = key; MF.LW = LW;
+  for (const cv of [mfBack, mfFront]) { cv.width = LW; cv.height = MF.LH; }
+  // backdrop: the current world's sky
+  const W0 = WORLDS[ph.calm ? 0 : ph.w - 1], bg = document.createElement('canvas'); bg.width = LW; bg.height = MF.LH; const g = bg.getContext('2d');
+  W0.bands.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.floor(i * MF.LH / W0.bands.length), LW, Math.ceil(MF.LH / W0.bands.length) + 1); });
+  for (let i = 0; i < LW * 0.6; i++) { g.fillStyle = i % 9 ? 'rgba(255,255,255,.55)' : '#ffd84a'; g.fillRect(Math.random() * LW | 0, Math.random() * MF.LH | 0, 1, 1); }
+  if (!ph.calm && ph.w >= 8) { g.fillStyle = ph.w >= 9 ? 'rgba(30,0,12,.62)' : 'rgba(10,0,20,.35)'; g.fillRect(0, 0, LW, MF.LH); }
+  MF.bg = bg;
+  // the cast
+  MF.cats = []; MF.parts = []; MF.scratch = [];
+  if (ph.calm) {
+    for (let i = 0; i < 3; i++) MF.cats.push(Object.assign(mfMakeCat(ph, i < 2 ? 'sleep' : 'climb', i), { u: [0.18, 0.82, 0.5][i] }));
+    MF.cats.push(mfMakeCat(ph, 'float', 3));
+  } else {
+    const n = Math.round(2 + ph.p * 16), climbers = ph.p < 0.2 ? 0 : Math.round(1 + ph.p * 5);
+    for (let i = 0; i < n; i++) MF.cats.push(mfMakeCat(ph, i < climbers ? 'climb' : ['peek', 'walk', 'float'][i % 3], i));
+  }
+  const tag = MF_TAGS.filter(([w]) => w <= ph.w).pop();
+  $('menuTag').innerHTML = ph.calm ? 'Peace at last.<br>The kittens just want naps now.' : tag[1];
+  $('menu').classList.toggle('chaos', !ph.calm && ph.w >= 8);
+  return ph;
+}
+function mfCatSprite(c, ph) {
+  const t = c.t;
+  let frame = Math.floor(t * 3) % 2 ? 'idle' : 'alt';
+  if (c.petT > 0) frame = 'happy';
+  else if (c.kind === 'sleep') frame = 'blink';
+  else if (c.mut >= 2 && Math.sin(t * 1.3 + c.u * 6) > 0.4) frame = 'throw';
+  else if (Math.sin(t * 0.8 + c.u * 9) > 0.97) frame = 'blink';
+  return catSprite(c.type, frame, { mut: c.mut, tent: c.tent, tp: Math.floor(t * 4), cute: CANDY_TYPES.includes(c.type) });
+}
+function mfUpdate(dt, ph, R) {
+  const LW = MF.LW, LH = MF.LH, sp = 1 + ph.p * 1.5;
+  for (const c of MF.cats) {
+    c.t += dt; if (c.petT > 0) c.petT -= dt; if (c.fleeT > 0) c.fleeT -= dt;
+    const spr = mfCatSprite(c, ph), w = spr.width * c.sc, h = spr.height * c.sc;
+    if (c.kind === 'peek') {
+      const cyc = (c.t / c.per) % 1, out = c.fleeT > 0 ? 0 : clamp(Math.sin(cyc * Math.PI) * 1.6, 0, 1);
+      if (cyc < 0.02 && !c.moved) { c.u = Math.random(); c.side = ['b', 'l', 'r'][Math.floor(Math.random() * 3)]; c.moved = true; } if (cyc > 0.5) c.moved = false;
+      if (c.side === 'b') { c.x = 12 + c.u * (LW - 24); c.y = LH + h / 2 - out * h * 0.85; c.rot = 0; }
+      else if (c.side === 'l') { c.x = -w / 2 + out * w * 0.85; c.y = 15 + c.u * (LH - 30); c.rot = Math.PI / 2; }
+      else { c.x = LW + w / 2 - out * w * 0.85; c.y = 15 + c.u * (LH - 30); c.rot = -Math.PI / 2; }
+    } else if (c.kind === 'walk') {
+      if (c.fleeT > 0) c.x += Math.sign(c.vx || 1) * 90 * dt; else if (c.petT <= 0) c.x += (c.vx >= 0 ? 1 : -1) * (8 + ph.p * 18) * dt;
+      if (c.x > LW + 20) c.x = -20; if (c.x < -20) c.x = LW + 20;
+      c.y = LH - h / 2 - 1 - Math.abs(Math.sin(c.t * 8 * sp)) * 1.5; c.rot = 0; c.flip = c.vx < 0;
+    } else if (c.kind === 'float') {
+      if (!c.x && !c.y) { c.x = Math.random() * LW; c.y = Math.random() * LH; }
+      const k = c.fleeT > 0 ? 4 : c.petT > 0 ? 0 : 1;
+      c.x += c.vx * dt * k; c.y += c.vy * dt * k;
+      if (c.x < 8 || c.x > LW - 8) { c.vx *= -1; c.x = clamp(c.x, 8, LW - 8); } if (c.y < 8 || c.y > LH - 8) { c.vy *= -1; c.y = clamp(c.y, 8, LH - 8); }
+      c.rot = Math.sin(c.t * 2) * 0.15 * sp;
+    } else if (c.kind === 'climb') {
+      // hanging on the card: over the top edge, or clinging to its sides
+      const spots = [[0.12, 0], [0.88, 0], [0.5, 0], [0, 0.3], [1, 0.55], [0.3, 1], [0, 0.8], [1, 0.15]];
+      const s = spots[MF.cats.indexOf(c) % spots.length], bob = c.fleeT > 0 ? 0 : Math.sin(c.t * 2 * sp) * 1.2;
+      const hide = c.fleeT > 0 ? Math.min(1, (1.6 - c.fleeT) * 4) : 0;
+      if (s[1] === 0) { c.x = R.x + s[0] * R.w; c.y = R.y - h * 0.32 + bob + hide * h; c.rot = 0; }
+      else if (s[1] === 1) { c.x = R.x + s[0] * R.w; c.y = R.y + R.h + h * 0.3 - bob - hide * h; c.rot = Math.PI; }
+      else { const L = s[0] === 0; c.x = (L ? R.x - w * 0.3 : R.x + R.w + w * 0.3) + (L ? 1 : -1) * (bob + hide * w); c.y = R.y + s[1] * R.h; c.rot = L ? -Math.PI / 2 : Math.PI / 2; }
+      if (ph.calm) { c.x = R.x + R.w * 0.5; c.y = R.y - h * 0.4; c.rot = 0; }
+    } else if (c.kind === 'sleep') {
+      c.x = c.u * LW; c.y = LH - h / 2 - 1 + Math.sin(c.t * 1.5) * 0.5; c.rot = 0;
+      if (Math.random() < dt * 0.6) MF.parts.push({ x: c.x + 5, y: c.y - 8, vx: 4, vy: -6, t: 0, life: 2.2, z: true });
+    }
+    if (c.kind === 'climb' && ph.calm && Math.random() < dt * 0.6) MF.parts.push({ x: c.x + 5, y: c.y - 8, vx: 4, vy: -6, t: 0, life: 2.2, z: true });
+    c.w = w; c.h = h; c.spr = spr;
+  }
+  for (const p of MF.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  MF.parts = MF.parts.filter(p => p.t < p.life);
+  for (const s of MF.scratch) s.t += dt; MF.scratch = MF.scratch.filter(s => s.t < 0.7);
+  if (MF.flashT > 0) MF.flashT -= dt;
+  if (!ph.calm && ph.w >= 9 && Math.random() < dt * 0.25) MF.flashT = 0.15;
+}
+function mfDrawPortal(g, ph, cx, cy, R, RX) {
+  const t = MF.t, p = ph.p, n = 700;
+  const hue = ph.calm ? 45 : 285 - p * 285;
+  for (let k = 0; k < n; k++) {
+    const f = k / n, wob = 1 + Math.sin(f * TAU * 6 + t * (1 + p * 4)) * (0.03 + p * 0.12) + (ph.w >= 9 && !ph.calm ? (Math.random() - 0.5) * 0.12 : 0);
+    const a = f * TAU * 3 + t * (ph.calm ? 0.25 : 0.5 + p * 1.6), rr = R * (0.88 + 0.14 * ((k * 37) % 100) / 100) * wob;
+    const h = ph.calm ? hue + Math.sin(k) * 15 : ph.w >= 9 ? (k * 13 + t * 300) % 360 : hue + Math.sin(k * 0.7) * 25;
+    g.fillStyle = `hsl(${h},100%,${50 + (k % 3) * 12}%)`;
+    g.fillRect(Math.round(cx + Math.cos(a) * rr * RX), Math.round(cy + Math.sin(a) * rr), 2, 1);
+  }
+  // inner glow
+  const gl = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * RX * 1.2);
+  gl.addColorStop(0, `hsla(${hue},100%,60%,${ph.calm ? 0.25 : 0.18 + p * 0.2})`); gl.addColorStop(1, 'hsla(0,0%,0%,0)');
+  g.fillStyle = gl; g.fillRect(cx - R * RX * 1.3, cy - R * 1.5, R * RX * 2.6, R * 3);
+}
+function mfDrawCat(g, c) {
+  g.save(); g.translate(Math.round(c.x), Math.round(c.y)); g.rotate(c.rot || 0); if (c.flip) g.scale(-1, 1);
+  g.drawImage(c.spr, -c.w / 2, -c.h / 2, c.w, c.h); g.restore();
+}
+function drawMenuScene() {
+  if (!$('menu').classList.contains('show')) return;
+  const now = performance.now(), dt = Math.min(0.05, (now - (MF.last || now)) / 1000); MF.last = now; MF.t += dt;
+  const ph = mfSetup(), R = mfCardRect(); MF.card = R;
+  mfUpdate(dt, ph, R);
+  const LW = MF.LW, LH = MF.LH, chaos = !ph.calm ? Math.max(0, ph.p - 0.6) / 0.4 : 0;
+  const sx = chaos ? Math.round((Math.random() - 0.5) * chaos * 3) : 0, sy = chaos ? Math.round((Math.random() - 0.5) * chaos * 2) : 0;
+  for (const g of [mfb, mff]) { g.setTransform(1, 0, 0, 1, sx, sy); g.imageSmoothingEnabled = false; }
+  mfb.drawImage(MF.bg, 0, 0);
+  mfDrawPortal(mfb, ph, R.x + R.w / 2, R.y + R.h / 2, R.h * 0.5 + 12, (R.w / 2 + 16) / (R.h * 0.5 + 12));
+  // world 9: glitch strips
+  if (!ph.calm && ph.w >= 9) for (let i = 0; i < 3; i++) { const y = Math.random() * LH | 0, hh = 1 + Math.random() * 4 | 0; mfb.drawImage(mfBack, 0, y, LW, hh, (Math.random() - 0.5) * 10, y, LW, hh); }
+  mff.clearRect(-10, -10, LW + 20, LH + 20);
+  for (const c of MF.cats) mfDrawCat(c.kind === 'climb' ? mff : mfb, c);
+  for (const p of MF.parts) {
+    const g = p.front ? mff : mfb; g.globalAlpha = Math.max(0, 1 - p.t / p.life);
+    if (p.z) { g.fillStyle = '#e6d4ff'; g.font = '6px "Press Start 2P", monospace'; g.fillText('z', p.x, p.y); }
+    else g.drawImage(SPR.heartS, Math.round(p.x), Math.round(p.y));
+    g.globalAlpha = 1;
+  }
+  for (const s of MF.scratch) { mff.globalAlpha = 1 - s.t / 0.7; mff.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) for (let k = 0; k < 9; k++) mff.fillRect(Math.round(s.x - 6 + i * 4 + k * 0.5), Math.round(s.y - 5 + k), 1, 1); mff.globalAlpha = 1; }
+  // late worlds: cracks creeping in from the corners, red flicker at the end
+  if (!ph.calm && ph.w >= 7) {
+    mff.strokeStyle = 'rgba(255,255,255,.35)'; mff.lineWidth = 1;
+    const cr = (ph.w - 6) * 3;
+    for (const [x0, y0, dx, dy] of [[0, 0, 1, 1], [LW, 0, -1, 1], [0, LH, 1, -1], [LW, LH, -1, -1]]) { mff.beginPath(); mff.moveTo(x0, y0); let x = x0, y = y0; for (let i = 0; i < cr; i++) { x += dx * (2 + (i * 7 % 3)); y += dy * (1 + (i * 5 % 3)); mff.lineTo(x + ((i % 2) ? 1 : -1), y); } mff.stroke(); }
+  }
+  if (MF.flashT > 0) { mff.fillStyle = 'rgba(255,0,40,.25)'; mff.fillRect(0, 0, LW, LH); }
+}
+// petting
+$('menu').addEventListener('pointerdown', e => {
+  if (e.target.closest('button, input, a') || !MF.LW) return;
+  const k = MF.LH / Math.max(1, innerHeight), x = e.clientX * k, y = e.clientY * k, ph = menuPhase();
+  const c = [...MF.cats].reverse().find(c => c.w && Math.abs(c.x - x) < c.w * 0.65 && Math.abs(c.y - y) < c.h * 0.65 && c.fleeT <= 0);
+  if (!c) return;
+  unlockAudio();
+  const hostile = !ph.calm && (c.mut >= 2 || (c.mut === 1 && Math.random() < 0.5));
+  if (hostile) {
+    c.fleeT = 1.6; SFX.hiss(); MF.scratch.push({ x, y, t: 0 });
+    if (c.kind === 'float') { c.vx = (c.x < x ? -1 : 1) * 60; c.vy = rand(-30, 30); }
+    if (c.kind === 'walk') c.vx = c.x < x ? -1 : 1;
+  } else {
+    c.petT = 1.4; if (!MF.meowT || MF.t - MF.meowT > 0.6) { MF.meowT = MF.t; SFX.cuteMeow(); }
+    for (let i = 0; i < 3; i++) MF.parts.push({ x: c.x - 3 + rand(-4, 4), y: c.y - c.h / 2, vx: rand(-6, 6), vy: rand(-22, -12), t: 0, life: 1.1, front: c.kind === 'climb' });
+  }
+});
+
+/* =====================================================================
    PANEL + OVERLAYS
    ===================================================================== */
 const iconUrl = {};
@@ -2244,7 +2494,6 @@ function showOverlay(id) { for (const o of OVL) $(o).classList.toggle('show', o 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function totalStars() { return Object.values(save.stars).reduce((a, v) => a + v, 0); }
 function refreshMenu() {
-  $('letterBtn').style.display = save.won ? '' : 'none';
   syncHearts();
   $('menuHearts').innerHTML = Array.from({ length: MAXH }, (_, i) => `<img class="px" style="width:26px;opacity:${i < save.hearts ? 1 : 0.2}" src="${iconUrl.heart}">`).join(' ') +
     (save.hearts < MAXH ? `<br><span class="sm">NEXT HEART ${fmt(msToNext())}</span>` : '');
@@ -2254,7 +2503,7 @@ function refreshMenu() {
   const daily = save.lastDaily !== today();
   $('dailyBtn').style.display = daily ? '' : 'none';
   $('dailyBtn').classList.toggle('pulse', daily);
-  $('menuStats').textContent = `STARS ${totalStars()}/135 · STREAK ${save.streak}`;
+  { const ph = menuPhase(); $('menuStats').textContent = (ph.calm ? 'ALL WORLDS SAVED · ' : `WORLD ${ph.w} · ${WORLDS[ph.w - 1].name} · `) + `STARS ${totalStars()}/135 · STREAK ${save.streak}`; }
   for (const id of ['soundBtn', 'soundBtn2']) $(id).classList.toggle('off', save.muted);
   for (const id of ['musicBtn', 'musicBtn2']) $(id).classList.toggle('off', !save.music);
 }
@@ -2331,7 +2580,7 @@ pad.addEventListener('pointermove', e => { moveDrag(e); if (drag) padDot(e); });
 pad.addEventListener('pointerup', endDrag); pad.addEventListener('pointercancel', endDrag);
 fcv.addEventListener('pointerdown', e => { e.preventDefault(); beginDrag(e, BW / FWpx * 1.3); try { fcv.setPointerCapture(e.pointerId); } catch (er) {} });
 fcv.addEventListener('pointermove', moveDrag); fcv.addEventListener('pointerup', endDrag); fcv.addEventListener('pointercancel', endDrag);
-document.addEventListener('touchmove', e => { if (!e.target.closest('.card, #install, #letter')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.card, #install')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   keys[e.key] = true;
@@ -2560,7 +2809,7 @@ function padStick(src) {
   return [clamp(x, -1, 1) * 1.25, clamp(y, -1, 1) * 1.25];
 }
 function activeLayer() {
-  for (const id of ['letter', 'install']) if ($(id).classList.contains('show')) return $(id);
+  for (const id of ['install']) if ($(id).classList.contains('show')) return $(id);
   return document.querySelector('.overlay.show');
 }
 function navButtons(layer) { return layer ? [...layer.querySelectorAll('button')].filter(el => el.offsetParent && !el.disabled && getComputedStyle(el).visibility !== 'hidden') : []; }
@@ -2618,7 +2867,7 @@ function pollPads(dt) {
   if (navCD <= 0 && (Math.abs(sx) > 0.6 || Math.abs(sy) > 0.6)) { navCD = 0.22; Math.abs(sx) > Math.abs(sy) ? navMove(Math.sign(sx), 0) : navMove(0, Math.sign(sy)); }
   if (Math.abs(sx) < 0.3 && Math.abs(sy) < 0.3) navCD = 0;
   if (anyHit(0)) { const bs = navButtons(layer); if (gpFocus && bs.includes(gpFocus)) gpFocus.click(); else if (bs.length) setFocus(bs[0]); }
-  if (anyHit(1) && state !== 'lobby') { const back = { board: 'lbBack', shop: 'shopBack', map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', letter: 'lClose', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
+  if (anyHit(1) && state !== 'lobby') { const back = { board: 'lbBack', shop: 'shopBack', map: 'mapBack', settings: 'settingsBack', pause: 'resumeBtn', install: 'skipInstall' }[layer.id]; if (back) $(back).click(); }
 }
 
 /* ---------------- loop ---------------- */
@@ -2658,32 +2907,13 @@ requestAnimationFrame(loop);
   addEventListener('appinstalled', close);
   if (/[?&]install/.test(location.search) || (!standalone && !framed && (isIOS || isAnd))) open();
 })();
-/* ---------------- the letter ---------------- */
-function openLetter() {
-  const L = window.LETTER || {}, esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  $('lText').innerHTML = `<div class="to">${esc(L.to)}</div>` + (L.body || []).map(p => `<p>${esc(p)}</p>`).join('') +
-    `<div class="sign">${esc(L.sign)}<br><b>${esc(L.name)}</b></div>` + (L.ps && L.ps.trim() ? `<div class="ps">${esc(L.ps)}</div>` : '');
-  $('lEnv').classList.remove('open'); $('lStage').style.opacity = 1; $('lStage').style.display = ''; $('lPaper').classList.remove('show'); $('lPaper').scrollTop = 0;
-  $('lHearts').innerHTML = Array.from({ length: 16 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${6 + Math.random() * 6}s;animation-delay:${-Math.random() * 10}s;font-size:${12 + Math.random() * 16}px">&#9829;</i>`).join('');
-  $('letter').classList.add('show'); Music.stop();
-}
-$('lEnv').addEventListener('click', () => {
-  if ($('lEnv').classList.contains('open')) return;
-  $('lEnv').classList.add('open'); unlockAudio(); SFX.cuteMeow && SFX.cuteMeow();
-  setTimeout(() => { $('lStage').style.opacity = 0; $('lPaper').classList.add('show'); }, 1100);
-  setTimeout(() => { $('lStage').style.display = 'none'; }, 1600);
-});
-$('lClose').addEventListener('click', () => { $('letter').classList.remove('show'); if (state === 'menu') refreshMenu(); });
-$('endLetter').addEventListener('click', openLetter);
-$('letterBtn').addEventListener('click', openLetter);
-if (/[?&]letter/.test(location.search)) setTimeout(openLetter, 300);
 /* closed the app in the middle of a stage? that costs a heart */
 if (save.inStage) {
   syncHearts(); if (save.hearts >= MAXH) save.heartT = Date.now();
   save.hearts = Math.max(0, save.hearts - 1); save.inStage = 0; persist();
   leftNotice = true; G = null; showOut();
 }
-window.__shiki = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist, enterCoop, joinPlayer, get players() { return players; }, get COOP() { return COOP; } };
+window.__game = { update: dt => update(dt), get G() { return G; }, save, startStage, useItem, get state() { return state; }, persist, enterCoop, joinPlayer, get players() { return players; }, get COOP() { return COOP; } };
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 </body>
