@@ -391,7 +391,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v47';
+const VERSION = 'v48';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -603,20 +603,25 @@ const PAINT_PRICE = 500;
 // ship skins: 'P' pixels take the paint color, so every skin can be painted
 const SKINS = {
   classic: { name: 'CLASSIC', rows: null, price: 0 },
-  arrow: { name: 'STAR ARROW', price: 1000, rows: [
-    '.......k.......', '......kck......', '......kck......', '.....kPcPk.....', '.....kPwPk.....', '....kPPwPPk....', '.k..kPwwwPk..k.',
-    'kPk.kPPwPPk.kPk', 'kPPkkPPPPPkkPPk', 'kPPPPPkwkPPPPPk', '.kPPPkkokkPPPk.', '..kkk.kyk.kkk..', '.......o.......'] },
-  granny: { name: 'SPACE GRANNY', price: 1000, rows: [
+  arrow: { name: 'STAR ARROW', price: 1000, perk: 'CRUSHES ROCKS', rows: [
+    '..........k..........', '.........kWk.........', '.........kck.........', '........kPcPk........', '........kPcPk........', '.......kPPwPPk.......',
+    '.......kPwwwPk.......', '......kPPPwPPPk......', '.....kPPkPwPkPPk.....', '....kPPk.kPk.kPPk....', '...kPPk..kPk..kPPk...',
+    '..kPPk..kPPPk..kPPk..', '.kPPk...kkokk...kPPk.', 'kPk......kyk......kPk', 'kk........o........kk'] },
+  granny: { name: 'SPACE GRANNY', price: 1500, perk: 'CATS -1 HIT', rows: [
     '....kssk.....', '...kssssk....', '..kssssssk...', '.kssnnnnssk..', '.ksnkknkknsk.', '.ksnnnnnnnsk.', '..knnrrrnnk..',
-    '...knnnnnk...', '..kPPwwwPPk..', '.kPPPwwwPPPk.', 'knPPPPPPPPPnk', 'knPPPPPPPPPnk', '.kPPPPPPPPPk.', '..kkk...kkk..'] },
-  van: { name: 'PET CONTROL', price: 1000, rows: [
-    '...kkkkkkk...', '..kPPPPPPPk..', '..kPcccccPk..', '..kPcccccPk..', '..kPPPPPPPk..', '..kwwwwwwwk..', '..kwrwwwcwk..',
-    '..kwwwwwwwk..', 'kkkwwwPwwwkkk', 'kkkwwPPPwwkkk', '..kwPwPwPwk..', '..kwwwwwwwk..', 'kkkwwwwwwwkkk', 'kkkPPPPPPPkkk', '..kkkkkkkkk..'] },
+    '...knnnnnk...', '..kPPwwwPPk..', '.kPPPwwwPPPk.', 'knPPPPPPPPPnk', 'knPPPPPPPPPnk', '.kPPPPPPPPPk.', '..kkk...kkk..'],
+    rows2: [
+    '....kssk.....', '...kssssk....', '..kssssssk...', '.kssnnnnssk..', '.ksnkknkknsk.', '.ksnnnnnnnsk.', 'n.knnrrrnnk.n',
+    'kn.knnnnnk.nk', '.knkPwwwPknk.', '..kPPPwPPPk..', '..kPPPPPPPk..', '.kPPPPPPPPPk.', '.kPPPPPPPPPk.', '..kkk...kkk..'] },
+  van: { name: 'PET CONTROL', price: 1000, perk: 'AUTO MISSILES', rows: [
+    '.....krkck.........', '..kkkkkkkkkkkkk....', '.kwwwwwwwwwwwwkk...', '.kwkskskwwwwwwkcck.', '.kwkskskwwPwwwkccck',
+    '.kwwwwwwwPPPwwwwwwk', '.kPPPPPPPPPPPPPPPPk', '.kwwwwwwwwwwwwwwwyk', '.kkkkkkkkkkkkkkkkkk', '...kssk.....kssk...', '....kk.......kk....'] },
 };
 const shipRows = () => (SKINS[save.skin] && SKINS[save.skin].rows) || SHIP_ROWS;
 function applyShipColor() {
   const c = save.paint && /^#[0-9a-f]{6}$/i.test(save.shipCol || '') ? save.shipCol : null, rows = shipRows();
-  SPR.ship = mk(rows, c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P);
+  const pal = c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P, sk = SKINS[save.skin];
+  SPR.ship = mk(rows, pal); SPR.shipB = sk && sk.rows2 ? mk(sk.rows2, pal) : null;
   PCOL.forEach((pc, i) => { SPR['ship' + i] = mk(rows, Object.assign({}, SPR._P, { P: pc })); });
 }
 function buildSprites() {
@@ -1744,7 +1749,9 @@ function nextWave() {
 function catType(i) { return G.C.candy ? CANDY_TYPES[i % 4] : NORMAL_TYPES[(i + G.C.w) % NORMAL_TYPES.length]; }
 function newCat(i, extra) {
   const C = G.C, armor = rand() < C.armor;
-  return Object.assign({ type: catType(i), hp: C.hp * (armor ? 2 : 1), armor, bub: rand() < C.bubble ? 3 : 0, dodge: rand() < C.dodge, ox: 0, dcd: 0, hitT: 0, band: false, x: -30, y: -30, t: rand(10), throwT: 0, flash: 0, blink: 0, blinkT: rand(1, 4), mode: 'form', delay: 0 }, extra);
+  const c = Object.assign({ type: catType(i), hp: C.hp * (armor ? 2 : 1), armor, bub: rand() < C.bubble ? 3 : 0, dodge: rand() < C.dodge, ox: 0, dcd: 0, hitT: 0, band: false, x: -30, y: -30, t: rand(10), throwT: 0, flash: 0, blink: 0, blinkT: rand(1, 4), mode: 'form', delay: 0 }, extra);
+  if (save.skin === 'granny' && !c.big && c.hp > 1) c.hp -= 1;   // the cats love granny: one hit less
+  return c;
 }
 function makeForm(rows, cols) {
   const sx = 19, sy = 17;
@@ -2052,7 +2059,7 @@ function update(dt) {
     g.waveDelay -= dt;
     if (g.waveDelay <= 0) { g.waveDelay = 1.4; nextWave(); }
   }
-  updateForm(edt); updateCats(edt); updateRocks(edt); updateBoss(dt); updateRoomba(dt);
+  updateForm(edt); updateCats(edt); updateRocks(edt); updateBoss(dt); updateRoomba(dt); updateMissiles(edt); updateGranny(dt);
   enemyFire(edt);
   updateBullets(dt); updateShots(edt); updateDrops(dt); updateParts(dt);
   if (g.comboT > 0) g.comboT -= dt;
@@ -2189,15 +2196,40 @@ function updateRocks(dt) {
     if (rk.hp <= 0) {
       addScore(rk.rad * 5, rk.x, rk.y); SFX.splat();
       for (let i = 0; i < 10; i++) part('px', rk.x, rk.y, rand(-80, 80), rand(-80, 80), 0.5, rk.col);
-      if (rk.rad > 3) { const nr = rk.rad === 8 ? 5 : 3; for (const sg of [-1, 1]) out.push({ x: rk.x, y: rk.y, vx: sg * rand(20, 40), vy: rk.vy * 0.8 + rand(-5, 10), rad: nr, hp: nr === 5 ? 2 * G.C.hp : 1, col: rk.col }); }
-      if (rand() < 0.5) dropItem('kibble', rk.x, rk.y);
+      if (rk.rad > 3 && !rk.crush) { const nr = rk.rad === 8 ? 5 : 3; for (const sg of [-1, 1]) out.push({ x: rk.x, y: rk.y, vx: sg * rand(20, 40), vy: rk.vy * 0.8 + rand(-5, 10), rad: nr, hp: nr === 5 ? 2 * G.C.hp : 1, col: rk.col }); }
+      if (rk.crush || rand() < 0.5) { dropItem('kibble', rk.x, rk.y); if (rk.crush) G.drops[G.drops.length - 1].pull = true; }
       continue;
     }
+    if (save.skin === 'arrow') { const ps = G.ships.find(ps => ps.alive && Math.hypot(rk.x - ps.x, rk.y - ps.y) < rk.rad + 13); if (ps) { rk.hp = 0; rk.crush = true; G.shake = Math.max(G.shake, 0.12); SFX.bonk(); part('puff', rk.x, rk.y, 0, 0, 0.3, '#ffffff'); out.push(rk); continue; } }
     for (const ps of G.ships) if (ps.alive && Math.hypot(rk.x - ps.x, rk.y - ps.y) < rk.rad + 4) { withShip(ps, hurtPlayer); rk.hp -= 3; }
     if (rk.y > BH + 16) continue;
     out.push(rk);
   }
   G.rocks = out;
+}
+// PET CONTROL van: a roof launcher fires a small homing missile at the nearest cat every ~2 s (1 damage)
+function updateMissiles(dt) {
+  const g = G; g.mis = g.mis || [];
+  if (save.skin === 'van') for (const s of g.ships) {
+    if (!s.alive) continue; s.misT = (s.misT === undefined ? 1.5 : s.misT) - dt;
+    if (s.misT <= 0 && g.cats.some(c => !c.dead && c.y > 0)) { s.misT = 2.1; const a = -Math.PI / 2 + rand(-0.6, 0.6); g.mis.push({ x: s.x, y: s.y - 6, a, t: 0 }); tone(300, 0.12, 'sawtooth', 0.025, 900); }
+  }
+  for (const m of g.mis) {
+    m.t += dt; let tg = null, bd = 1e9;
+    for (const c of g.cats) { if (c.dead || c.y < 0) continue; const d = Math.hypot(c.x - m.x, c.y - m.y); if (d < bd) { bd = d; tg = c; } }
+    if (tg) { let da = Math.atan2(tg.y - m.y, tg.x - m.x) - m.a; da = Math.atan2(Math.sin(da), Math.cos(da)); m.a += clamp(da, -5 * dt, 5 * dt); }
+    m.x += Math.cos(m.a) * 120 * dt; m.y += Math.sin(m.a) * 120 * dt;
+    if (Math.floor(m.t * 30) % 2) part('px', m.x, m.y, rand(-10, 10), rand(-10, 10), 0.25, '#ffd84a');
+    if (tg && bd < 7) { m.dead = true; damageCat(tg, 1); part('puff', m.x, m.y, 0, 0, 0.25, '#ff8a3a'); SFX.bonk(); }
+    if (m.t > 3 || m.x < -10 || m.x > BW + 10 || m.y < -20 || m.y > BH + 10) m.dead = true;
+  }
+  g.mis = g.mis.filter(m => !m.dead);
+}
+// SPACE GRANNY: waves at the cats and talks to them
+function updateGranny(dt) {
+  if (save.skin !== 'granny' || !G.ship.alive) return;
+  G.granT = (G.granT === undefined ? 4 : G.granT) - dt;
+  if (G.granT <= 0) { G.granT = rand(5, 9); floatText(G.ship.x, G.ship.y - 14, ['HERE KITTY KITTY!', 'SWEETIES!', 'WHO WANTS TREATS?', 'MY BABIES!', 'COME TO GRANNY!'][irand(0, 4)], '#ffb3d9'); part('heart', G.ship.x, G.ship.y - 8, rand(-15, 15), -40, 0.8); }
 }
 function updateRoomba(dt) {
   if (G.C.boss) return;
@@ -2269,7 +2301,7 @@ function updateDrops(dt) {
     dr.t += dt; dr.y += dr.vy * dt; dr.x += (dr.vx || 0) * dt; if (dr.vx) dr.vx *= 0.97;
     let ns = null, d = 1e9;
     for (const ps of G.ships) { if (!ps.alive) continue; const dd = Math.hypot(dr.x - ps.x, dr.y - ps.y); if (dd < d) { d = dd; ns = ps; } }
-    if (ns && (G.eff.magnet > 0 ? d < 90 : (dr.kind === 'kibble' && d < 16))) { dr.x += (ns.x - dr.x) * dt * 6; dr.y += (ns.y - dr.y) * dt * 6; }
+    if (ns && (dr.pull || (G.eff.magnet > 0 ? d < 90 : (dr.kind === 'kibble' && d < 16)))) { dr.x += (ns.x - dr.x) * dt * 6; dr.y += (ns.y - dr.y) * dt * 6; }
     if (ns && d < 10) { dr.dead = true; withShip(ns, () => collect(dr)); continue; }
     if (dr.y > BH + 10) dr.dead = true;
   }
@@ -2369,6 +2401,7 @@ function drawGame() {
     else { if (Math.floor(dr.t * 8) % 2) { b.fillStyle = '#ffffff'; b.fillRect(dr.x - 6, dr.y - 6 + bob, 12, 12); } blitC(SPR['item_' + dr.item], dr.x, dr.y + bob); }
   }
   for (const rk of g.rocks) blitC(rockSprite(rk.rad, rk.col), rk.x, rk.y);
+  if (g.mis) for (const m of g.mis) { b.fillStyle = '#ffffff'; b.fillRect(Math.round(m.x) - 1, Math.round(m.y) - 1, 2, 2); b.fillStyle = '#ff3d6e'; b.fillRect(Math.round(m.x - Math.cos(m.a) * 2), Math.round(m.y - Math.sin(m.a) * 2), 1, 1); }
   const tent = C.mut >= 2 ? 4 : 0;
   for (const c of g.cats) {
     if (c.y < -20) continue;
@@ -2421,7 +2454,8 @@ function drawGame() {
   } else if (multi) { const lv = s === g.ship ? save.wlvl : s.wlvl; for (let k = 0; k < 5; k++) { b.fillStyle = k < lv ? PCOL[s.id] : 'rgba(255,255,255,.25)'; b.fillRect(Math.round(s.x) - 5 + k * 2, Math.round(s.y) + 10, 1, 1); } }
   if (multi) text('P' + (s.id + 1), s.x, s.y - 14, PCOL[s.id], 1, 'center');
   if (!(s.inv > 0 && Math.floor(s.inv * 12) % 2)) {
-    blitC(multi ? SPR['ship' + s.id] : SPR.ship, s.x, s.y);
+    { const gr = save.skin === 'granny', wave = gr && Math.floor(clock * 3) % 2, by = gr ? Math.round(Math.sin(clock * 5)) : 0;
+      blitC(multi ? SPR['ship' + s.id] : (wave && SPR.shipB ? SPR.shipB : SPR.ship), s.x, s.y + by); }
     b.fillStyle = Math.floor(clock * 20) % 2 ? '#ffd84a' : '#ff8a3a';
     b.fillRect(Math.round(s.x) - 1, Math.round(s.y) + 6, 3, 2 + Math.floor(clock * 20) % 2);
     if (g.eff.shield > 0 && !(g.eff.shield < 1.5 && Math.floor(clock * 10) % 2)) {
@@ -3045,7 +3079,7 @@ function renderShop() {
   for (const el of $('shopGrid').querySelectorAll('.sitem')) el.addEventListener('click', () => buy(el.dataset.k));
   const own = save.skins || {}, cur = SKINS[save.skin] ? save.skin : 'classic';
   $('shopShips').innerHTML = Object.entries(SKINS).map(([id, sk]) => { const have = id === 'classic' || own[id], on = id === cur;
-    return `<button class="sitem${on ? ' on' : ''}" data-s="${id}" ${!have && c < sk.price ? 'disabled' : ''}><img src="${bigUrl(mk(sk.rows || SHIP_ROWS, SPR._P))}"><b>${sk.name}</b><span class="pr">${on ? 'FLYING' : have ? 'SELECT' : sk.price + ' COINS'}</span></button>`; }).join('');
+    return `<button class="sitem${on ? ' on' : ''}" data-s="${id}" ${!have && c < sk.price ? 'disabled' : ''}><img src="${bigUrl(mk(sk.rows || SHIP_ROWS, SPR._P))}"><b>${sk.name}</b>${sk.perk ? `<i>${sk.perk}</i>` : ''}<span class="pr">${on ? 'FLYING' : have ? 'SELECT' : sk.price + ' COINS'}</span></button>`; }).join('');
   for (const el of $('shopShips').querySelectorAll('.sitem')) el.addEventListener('click', () => {
     const id = el.dataset.s, sk = SKINS[id]; save.skins = save.skins || {};
     if (id !== 'classic' && !save.skins[id]) { if ((save.coins || 0) < sk.price) return; save.coins -= sk.price; save.skins[id] = 1; toast(`${sk.name} IS YOURS!`); SFX.power(); }
