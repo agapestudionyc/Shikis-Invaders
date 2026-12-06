@@ -58,6 +58,7 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .pip.on{background:var(--cream);box-shadow:0 0 4px #ffd84a}
 .coins{display:inline-flex;align-items:center;gap:4px;color:#ffd84a}
 .coins img{width:12px;image-rendering:pixelated}
+#shopPaint{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;font-size:9px}#shopPaint img{width:34px;image-rendering:pixelated}#shopPaint input{width:54px;height:34px;border:3px solid var(--ink);padding:0;background:none;cursor:pointer}
 #shopGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .sitem{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;font-size:8px;line-height:1.5;background:#2a1a63;color:#fff;border:0;box-shadow:0 0 0 3px var(--ink)}
 .sitem img{width:30px;image-rendering:pixelated}
@@ -338,6 +339,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <p class="big coins" id="shopCoins"></p>
   <p class="sm">Carry more of each power-up, for good (up to 10).<br>Earn coins by clearing stages: more stars, more coins.</p>
   <div id="shopGrid"></div>
+  <div id="shopPaint"></div>
   <button class="btn" id="shopBack">BACK</button>
 </div></div>
 
@@ -385,7 +387,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v44';
+const VERSION = 'v45';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -593,10 +595,15 @@ const SHIP_ROWS = [
 ];
 let SPR = {};
 const PCOL = ['#ff4f97', '#38d6ff', '#ffd84a', '#5fd36d'];
+const PAINT_PRICE = 500;
+function applyShipColor() {
+  const c = save.paint && /^#[0-9a-f]{6}$/i.test(save.shipCol || '') ? save.shipCol : null;
+  SPR.ship = mk(SHIP_ROWS, c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P);
+}
 function buildSprites() {
   const P = { k: K, P: '#ff4f97', w: '#ffe6f1', y: '#ffd84a', o: '#ff8a3a', c: '#7fd4ff', b: '#8a5230', B: '#b07040', g: '#5fd36d', l: '#b8ffb0',
     r: '#ff3d6e', W: '#ffffff', z: '#ffffff', s: '#c0c8d8', a: '#7dff5a', A: '#c8ff9a' };
-  SPR.ship = mk(SHIP_ROWS, P);
+  SPR._P = P; applyShipColor();
   PCOL.forEach((c, i) => { SPR['ship' + i] = mk(SHIP_ROWS, Object.assign({}, P, { P: c })); });
   SPR.fishB = mk(['.c.', 'ccc', 'ckc', 'ccc', '.c.', 'c.c'], { c: '#7fd4ff', k: K });
   SPR.fishY = mk(['.y.', 'yyy', 'yky', '.y.', 'y.y'], { y: '#ffd84a', k: K });
@@ -821,10 +828,18 @@ function menuAudio(dt) {
   else if (!on && Music.timer && Music.track === 'menu') Music.stop();
   if (!on || save.muted || !save.music) return;
   if ((ambT -= dt) <= 0) {
-    ambT = rand(5, 10);
+    const ph = menuPhase(), wild = ph.calm ? 0 : ph.p;
+    ambT = rand(2.5, 6) * (1 - wild * 0.4);
     const r = rand();
-    if (r < 0.4) purr(rand(1.2, 2));
-    else if (r < 0.8) meowSound(rand(1.5, 2.2), 0.06, rand(0.2, 0.35));
+    if (r < wild * 0.55) {   // the monstrous ones: growls, hisses, warped yowls, something gurgling
+      const b = irand(0, 4);
+      if (b === 0) SFX.growl(); else if (b === 1) SFX.hiss();
+      else if (b === 2) meowSound(rand(0.45, 0.7), 0.09, rand(0.5, 0.8));
+      else if (b === 3) { tone(rand(120, 200), 0.7, 'sawtooth', 0.05, rand(40, 70)); tone(rand(600, 900), 0.5, 'sine', 0.03, rand(200, 300), 0.1); }
+      else for (let i = 0; i < 6; i++) tone(rand(70, 140), 0.08, 'square', 0.04, null, i * 0.07);
+    }
+    else if (r < 0.3 + wild * 0.4) purr(rand(1.2, 2));
+    else if (r < 0.85) { meowSound(rand(1.2, 2.3), 0.07, rand(0.2, 0.4)); if (rand() < 0.35) setTimeout(() => meowSound(rand(1.4, 2.4), 0.05, rand(0.15, 0.3)), rand(300, 700)); }
     else SFX.cuteMeow();
   }
 }
@@ -1008,8 +1023,8 @@ function updateSecret(dt) {
   { // stick / arrows / touch pad act like a joystick on the 3x3 board: push = that spot, let go = center
     const [px, py] = padStick('any'), kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
     const x = clamp(px + kx + (S.vx || 0), -1, 1), y = clamp(py + ky + (S.vy || 0), -1, 1);
-    const free = B.mode === 'windup' || B.mode === 'lunge';
-    if (free) { S.rx = clamp(S.rx + x * 0.9 * dt, 0.05, 0.95); S.ry = clamp(S.ry + y * 0.9 * dt, 0.12, 0.92); S.cell = cellAt(S.rx, S.ry); S.wasFree = true; }
+    const free = secFree(S);
+    if (free) { S.vx = S.vy = 0; S.rx = clamp(S.rx + x * 0.75 * dt, 0.05, 0.95); S.ry = clamp(S.ry + y * 0.75 * dt, 0.12, 0.92); S.cell = cellAt(S.rx, S.ry); S.wasFree = true; }
     else {
       if (S.wasFree) { S.wasFree = false; S.stickOn = false; S.cell = cellAt(S.rx, S.ry); }   // snap back onto the board
       if (Math.abs(x) > 0.45 || Math.abs(y) > 0.45) { S.cell = cellDir(x, y); S.stickOn = true; } else if (S.stickOn) { S.cell = 4; S.stickOn = false; }
@@ -1056,7 +1071,7 @@ function updateSecret(dt) {
     if (k.t < 0) { if (k.t + dt >= 0) { const g = faceGeo(B); k.x0 = g.cx + rand(-0.02, 0.02); k.y0 = g.my + g.gap / 2; if (k.aim) { k.tx = clamp(S.rx, 0.08, 0.92); k.ty = clamp(S.ry, 0.2, 0.92); } if (rand() < 0.5) SFX.meow(); } k.t += dt; continue; }
     k.t += dt;
     if (k.catch) { if (k.t > 0.6) k.dead = true; continue; }
-    if (!k.happy) k.hold = S.cell === k.cell ? k.hold + dt : 0;
+    if (!k.happy) k.hold = uDist(S.rx, S.ry, k.tx, k.ty) < CATCH_R ? k.hold + dt : 0;
     if (k.happy) { k.hx += k.hvx * dt; k.hy += k.hvy * dt; k.hvy += 1.4 * dt; k.rot += 8 * dt; if (k.t > 1.4) k.dead = true; continue; }
     if (k.t >= k.dur && !k.dead) {
       if (k.hold >= CATCH_HOLD) { catchKitten(k); continue; }
@@ -1147,7 +1162,7 @@ function updateSecret(dt) {
   }
 }
 // coordinated kitten volleys: every landing spot is marked before it lands
-const CATCH_HOLD = 0.45;   // be on the spot for the last ~half second
+const CATCH_HOLD = 0.45, CATCH_R = 0.15;   // be on the spot for the last ~half second
 function catchKitten(k) {
   const S = G.secret, B = S.B;
   k.catch = true; k.t = 0; S.hug = 0.45; S.saved++; S.combo++; S.comboT = 1.4; G.score += 50 * S.combo; B.hp -= 6; B.flash = 0.06;
@@ -1163,7 +1178,7 @@ function queueVolley(S, B, rage) {
     last = 0.6 + i * gap;
     S.kits.push({ type: types[irand(0, types.length - 1)], cell: c, x0: B.x, y0: B.y, tx: cellX(c), ty: cellY(c), curve: rand(-0.08, 0.08), t: -last, dur: rage ? 1.05 : 1.2, hold: 0, rot: rand(-0.3, 0.3), spin: rand(-2, 2), hp: 1, hit: 0 });
   }
-  S.text = { big: 'CATCH THE KITTENS!', small: 'GO TO THE GLOWING SPOT AND HOLD', t: 2 };
+  S.text = { big: 'CATCH THE KITTENS!', small: 'FLY TO THE GLOWING SPOT AND HOLD', t: 2 };
   return last + 0.3;
 }
 // the beat: numbered notes pop up around the screen; shoot them in order before their ring closes
@@ -1507,7 +1522,7 @@ function drawNotes(ctx, W, H, S) {
 }
 // the spot a kitten is heading to: a soft glowing patch (one grid cell) with a SAVE! tag
 function drawKitSpot(ctx, W, H, S, k) {
-  const p = clamp(k.t / k.dur, 0, 1), cw = W / 3, ch = H * 0.28, x = cellX(k.cell) * W, y = cellY(k.cell) * H, U = Math.min(W, H), on = S.cell === k.cell;
+  const p = clamp(k.t / k.dur, 0, 1), U = Math.min(W, H), cw = CATCH_R * U / 0.42, ch = CATCH_R * U / 0.44, x = k.tx * W, y = k.ty * H, on = uDist(S.rx, S.ry, k.tx, k.ty) < CATCH_R;
   const pulse = 0.5 + 0.5 * Math.sin(S.t * 10), late = p > 0.7 && Math.floor(S.t * 12) % 2;
   ctx.globalAlpha = 0.3 + pulse * 0.15 + (on ? 0.15 : 0); ctx.fillStyle = late ? '#ff3d6e' : '#2f8fd6';
   ctx.beginPath(); ctx.ellipse(x, y, cw * 0.42, ch * 0.44, 0, 0, TAU); ctx.fill();
@@ -2541,7 +2556,7 @@ function mfSetup() {
     MF.cats.push(mfMakeCat(ph, 'float', 3));
   } else {
     const n = Math.round(2 + ph.p * 16), climbers = ph.p < 0.2 ? 0 : Math.round(1 + ph.p * 5);
-    for (let i = 0; i < n; i++) MF.cats.push(mfMakeCat(ph, i < climbers ? 'climb' : ['peek', 'walk', 'float'][i % 3], i));
+    for (let i = 0; i < n; i++) MF.cats.push(mfMakeCat(ph, i < climbers ? 'climb' : (ph.p >= 0.4 ? ['float', 'walk', 'float', 'peek'][i % 4] : ['peek', 'walk', 'float'][i % 3]), i));
   }
   const tag = MF_TAGS.filter(([w]) => w <= ph.w).pop();
   $('menuTag').innerHTML = ph.calm ? 'Peace at last.<br>The kittens just want naps now.' : tag[1];
@@ -2616,14 +2631,68 @@ function mfDrawPortal(g, ph, cx, cy, R, RX) {
   g.fillStyle = gl; g.fillRect(cx - R * RX * 1.3, cy - R * 1.5, R * RX * 2.6, R * 3);
 }
 function mfDrawCat(g, c) {
-  g.save(); g.translate(Math.round(c.x), Math.round(c.y)); g.rotate(c.rot || 0); if (c.flip) g.scale(-1, 1);
-  g.drawImage(c.spr, -c.w / 2, -c.h / 2, c.w, c.h); g.restore();
+  if (!c.spr) return;
+  const f = (1 + (c.grow > 0 ? c.grow * 0.6 : 0) + (c.rawrT > 0 ? Math.sin(Math.min(1, (1.2 - c.rawrT) * 3) * Math.PI) * 0.45 : 0)) * (c.born < 0.3 ? c.born / 0.3 : 1);
+  const jx = c.rawrT > 0 || c.fightT > 0 ? (Math.random() - 0.5) * 2 : 0;
+  g.save(); g.translate(Math.round(c.x + jx), Math.round(c.y)); g.rotate(c.rot || 0); if (c.flip) g.scale(-1, 1);
+  if (c.clone) g.globalAlpha = Math.min(1, c.life || 1);
+  if (c.fightT > 0) { g.restore(); return; }   // drawn as a dust cloud instead
+  g.drawImage(c.spr, -c.w * f / 2, -c.h * f / 2, c.w * f, c.h * f); g.restore();
+}
+// late worlds: cats roar, clone themselves, eat each other and brawl when it gets crowded
+function mfPuff(x, y, col, n = 6) { for (let i = 0; i < n; i++) MF.parts.push({ x, y, vx: rand(-25, 25), vy: rand(-25, 15), t: 0, life: rand(0.4, 0.8), dot: col }); }
+function mfSay(x, y, txt, col) { MF.parts.push({ x: x - txt.length * 2, y, vx: 0, vy: -10, t: 0, life: 1, txt, col }); }
+function mfEvents(dt, ph) {
+  if (ph.calm || ph.p < 0.2) return;
+  const p = ph.p, cats = MF.cats, floats = cats.filter(c => c.kind === 'float' && !c.fightT && !c.dead);
+  for (const c of cats) {
+    if (c.born !== undefined && c.born < 0.3) c.born += dt;
+    if (c.rawrT > 0) c.rawrT -= dt;
+    if (c.grow > 0) c.grow = Math.max(0, c.grow - dt * 0.12);
+    if (c.clone) { c.life -= dt * 0.12; if (c.life <= 0) { c.dead = true; mfPuff(c.x, c.y, '#ffffff'); } }
+    if (c.prey) {   // hunting: chase, then gulp
+      const v = c.prey;
+      if (v.dead || !cats.includes(v)) c.prey = null;
+      else { const dx = v.x - c.x, dy = v.y - c.y, d = Math.hypot(dx, dy) || 1; c.x += dx / d * 55 * dt; c.y += dy / d * 55 * dt; c.flip = dx < 0;
+        if (d < (c.w + v.w) * 0.3) { v.dead = true; c.prey = null; c.grow = 1; SFX.chomp(); mfPuff(v.x, v.y, '#ff3d6e', 9); mfSay(c.x, c.y - c.h * 0.6, 'GULP!', '#ff3d6e'); MF.respawn = (MF.respawn || 0) + 1; } }
+    }
+    if (c.fightT > 0) {   // brawl cloud
+      c.fightT -= dt; const o = c.foe;
+      if (o && cats.includes(o) && o.fightT > 0) { const mx = (c.x + o.x) / 2, my = (c.y + o.y) / 2; c.x += (mx - c.x) * dt * 6; c.y += (my - c.y) * dt * 6; }
+      if (Math.random() < dt * 14) mfPuff(c.x + rand(-6, 6), c.y + rand(-5, 5), Math.random() < 0.5 ? '#d9cde6' : '#ffffff', 1);
+      if (Math.random() < dt * 3) mfSay(c.x + rand(-8, 8), c.y - 10, ['#@!', 'POW', '%&!', 'HSS'][irand(0, 3)], '#ffd84a');
+      if (c.fightT <= 0) { c.vx = rand(60, 90) * (Math.random() < 0.5 ? -1 : 1); c.vy = rand(-50, 50); c.foe = null; if (Math.random() < 0.45) { c.dead = true; mfPuff(c.x, c.y, '#ffffff', 8); MF.respawn = (MF.respawn || 0) + 1; } }
+    }
+  }
+  MF.cats = MF.cats.filter(c => !c.dead);
+  // eaten / knocked-out cats come back after a while, so the screen never empties
+  if (MF.respawn > 0 && Math.random() < dt * 0.3) { MF.respawn--; const n = mfMakeCat(ph, 'float', irand(0, 9)); n.x = rand(10, MF.LW - 10); n.y = rand(10, MF.LH - 10); n.born = 0; MF.cats.push(n); }
+  // too crowded? they start brawling
+  if (floats.length >= 6 && Math.random() < dt * 0.6) {
+    const a = floats[irand(0, floats.length - 1)], b = floats.filter(o => o !== a).sort((m, n) => Math.hypot(m.x - a.x, m.y - a.y) - Math.hypot(n.x - a.x, n.y - a.y))[0];
+    if (b) { a.fightT = b.fightT = rand(1.6, 2.4); a.foe = b; b.foe = a; SFX.hiss(); setTimeout(() => SFX.growl(), 250); }
+  }
+  MF.evT = (MF.evT === undefined ? 2 : MF.evT) - dt;
+  if (MF.evT > 0) return;
+  MF.evT = rand(1.2, 2.8) * (1.5 - p);
+  const pick = floats[irand(0, Math.max(0, floats.length - 1))], r = Math.random();
+  if (!pick) return;
+  if (p >= 0.5 && r < 0.3 && floats.length >= 3) {   // one cat eats another
+    const big = floats.filter(c => c.mut >= 2)[0] || pick, prey = floats.filter(c => c !== big)[irand(0, floats.length - 2)];
+    if (prey && !big.prey) { big.prey = prey; big.rawrT = 1.2; mfSay(big.x, big.y - big.h * 0.6, 'NOM?', '#ff3d6e'); SFX.growl(); }
+  } else if (p >= 0.35 && r < 0.6 && MF.cats.length < 26) {   // clones itself
+    const n = Object.assign({}, pick, { x: pick.x + 6, y: pick.y + 3, vx: -pick.vx, vy: -pick.vy, clone: true, life: 1, born: 0, prey: null, foe: null, fightT: 0, rawrT: 0 });
+    MF.cats.push(n); mfPuff(pick.x, pick.y, '#7dff9a', 6); mfSay(pick.x, pick.y - pick.h * 0.6, 'x2', '#7dff9a');
+    [880, 660, 990].forEach((f, i) => tone(f, 0.08, 'square', 0.025, f * 1.5, i * 0.06));
+  } else {   // RAWR
+    pick.rawrT = 1.2; mfSay(pick.x, pick.y - pick.h * 0.6, p > 0.6 ? 'RAWRR!' : 'rawr', '#ff8a3a'); (p > 0.6 ? SFX.roar : SFX.growl)();
+  }
 }
 function drawMenuScene() {
   if (!$('menu').classList.contains('show')) return;
   const now = performance.now(), dt = Math.min(0.05, (now - (MF.last || now)) / 1000); MF.last = now; MF.t += dt;
   const ph = mfSetup(), R = mfCardRect(); MF.card = R;
-  mfUpdate(dt, ph, R);
+  mfUpdate(dt, ph, R); mfEvents(dt, ph);
   const LW = MF.LW, LH = MF.LH, chaos = !ph.calm ? Math.max(0, ph.p - 0.6) / 0.4 : 0;
   const sx = chaos ? Math.round((Math.random() - 0.5) * chaos * 3) : 0, sy = chaos ? Math.round((Math.random() - 0.5) * chaos * 2) : 0;
   for (const g of [mfb, mff]) { g.setTransform(1, 0, 0, 1, sx, sy); g.imageSmoothingEnabled = false; }
@@ -2633,9 +2702,12 @@ function drawMenuScene() {
   if (!ph.calm && ph.w >= 9) for (let i = 0; i < 3; i++) { const y = Math.random() * LH | 0, hh = 1 + Math.random() * 4 | 0; mfb.drawImage(mfBack, 0, y, LW, hh, (Math.random() - 0.5) * 10, y, LW, hh); }
   mff.clearRect(-10, -10, LW + 20, LH + 20);
   for (const c of MF.cats) mfDrawCat(c.kind === 'climb' ? mff : mfb, c);
+  for (const c of MF.cats) if (c.fightT > 0) { mfb.fillStyle = 'rgba(230,220,240,.9)'; for (let i = 0; i < 6; i++) { const a = MF.t * 9 + i; mfb.beginPath(); mfb.arc(c.x + Math.cos(a) * 5, c.y + Math.sin(a * 1.3) * 4, 5 + (i % 3), 0, TAU); mfb.fill(); } }
   for (const p of MF.parts) {
     const g = p.front ? mff : mfb; g.globalAlpha = Math.max(0, 1 - p.t / p.life);
     if (p.z) { g.fillStyle = '#e6d4ff'; g.font = '6px "Press Start 2P", monospace'; g.fillText('z', p.x, p.y); }
+    else if (p.txt) { g.font = '6px "Press Start 2P", monospace'; g.fillStyle = '#1a0f26'; g.fillText(p.txt, p.x + 1, p.y + 1); g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y); }
+    else if (p.dot) { g.fillStyle = p.dot; g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
     else g.drawImage(SPR.heartS, Math.round(p.x), Math.round(p.y));
     g.globalAlpha = 1;
   }
@@ -2778,11 +2850,19 @@ function resumeGame() { if (state !== 'paused') return; state = 'play'; showOver
 /* ---------------- input ---------------- */
 let drag = null;
 function beginDrag(e, scale) { unlockAudio(); if (state !== 'play' || !G) return; const dsh = COOP ? (G.ships.find(s => s.src === 'kb') || G.ships[0]) : G.ship; drag = { ship: dsh, id: e.pointerId, sx: e.clientX, sy: e.clientY, tx: dsh.tx, ty: dsh.ty, srx: G.secret ? G.secret.rx : 0, sry: G.secret ? G.secret.ry : 0, scale }; }
+// free aim = exactly like flying the ship: the finger drags the crosshair 1:1, no snapping, no lag
+function secFree(S) { const m = S.B.mode; return m === 'windup' || m === 'lunge' || m === 'barf' || S.kits.some(k => !k.happy && !k.catch); }
 function secretPointer(e) {
   const S = G.secret;
+  if (secFree(S)) {
+    if (!drag.fr) { drag.fr = true; drag.sx = e.clientX; drag.sy = e.clientY; drag.srx = S.rx; drag.sry = S.ry; }
+    const k = drag.scale / BW; S.rx = clamp(drag.srx + (e.clientX - drag.sx) * k, 0.05, 0.95); S.ry = clamp(drag.sry + (e.clientY - drag.sy) * k, 0.12, 0.92);
+    if (S.rx <= 0.05 || S.rx >= 0.95) { drag.sx = e.clientX; drag.srx = S.rx; } if (S.ry <= 0.12 || S.ry >= 0.92) { drag.sy = e.clientY; drag.sry = S.ry; }
+    S.cell = cellAt(S.rx, S.ry); return;
+  }
+  drag.fr = false;
   if (drag.pad) { const r = Math.max(24, FWpx * 0.06); S.vx = clamp((e.clientX - drag.sx) / r, -1, 1); S.vy = clamp((e.clientY - drag.sy) / r, -1, 1); return; }
   const rc = fcv.getBoundingClientRect(), nx = (e.clientX - rc.left) / rc.width, ny = (e.clientY - rc.top) / rc.height;
-  if (S.B.mode === 'windup' || S.B.mode === 'lunge') { S.rx = clamp(nx, 0.05, 0.95); S.ry = clamp(ny, 0.12, 0.92); }   // free aim: finger is the crosshair
   S.cell = cellAt(nx, ny); S.stickOn = false;
 }
 function moveDrag(e) {
@@ -2943,6 +3023,15 @@ function renderShop() {
   $('shopGrid').innerHTML = SHOP.map(it => { const [k, nm] = it, cap = itemCap(k), mx = cap >= ITEM_MAX, pr = capPrice(it);
     return `<button class="sitem" data-k="${k}" ${mx || c < pr ? 'disabled' : ''}><img src="${iconUrl['item_' + k]}"><b>${nm}</b><i>CARRY ${cap}${mx ? ' · MAX' : ' → ' + (cap + 1)}</i><span class="pr">${mx ? 'SOLD OUT' : pr + ' COINS'}</span></button>`; }).join('');
   for (const el of $('shopGrid').querySelectorAll('.sitem')) el.addEventListener('click', () => buy(el.dataset.k));
+  const sp = $('shopPaint');
+  if (!save.paint) {
+    sp.innerHTML = `<button class="btn gold" id="paintBuy" ${c < PAINT_PRICE ? 'disabled' : ''} style="min-width:0;font-size:10px">SHIP PAINT JOB · ${PAINT_PRICE} COINS</button>`;
+    $('paintBuy').addEventListener('click', () => { if ((save.coins || 0) < PAINT_PRICE || save.paint) return; save.coins -= PAINT_PRICE; save.paint = 1; save.shipCol = save.shipCol || '#ff4f97'; persist(); SFX.power(); toast('PAINT JOB UNLOCKED! PICK ANY COLOR'); renderShop(); renderPanel(); });
+  } else {
+    sp.innerHTML = `<img id="paintPrev" src="${bigUrl(SPR.ship)}"><span>YOUR SHIP COLOR</span><input type="color" id="shipColor" value="${save.shipCol || '#ff4f97'}"><span id="paintHex">${(save.shipCol || '#ff4f97').toUpperCase()}</span>`;
+    $('shipColor').addEventListener('input', e => { save.shipCol = e.target.value; applyShipColor(); $('paintPrev').src = bigUrl(SPR.ship); $('paintHex').textContent = e.target.value.toUpperCase(); });
+    $('shipColor').addEventListener('change', () => { persist(); SFX.pick(); });
+  }
 }
 function buy(k) {
   const it = SHOP.find(x => x[0] === k); if (!it) return;
