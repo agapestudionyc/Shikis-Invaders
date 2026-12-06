@@ -18,7 +18,7 @@
   const show = msg => { let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;right:8px;z-index:9999;background:#8a1d3c;color:#fff;font:11px/1.4 monospace;padding:8px 10px;border:2px solid #fff;white-space:pre-wrap;max-height:40vh;overflow:auto'; el.onclick = () => el.remove(); document.body.appendChild(el); } el.textContent = 'ERROR (screenshot this, tap to close):\n' + msg + '\n' + navigator.userAgent; };
   window.__err = show;
   addEventListener('error', e => show((e.message || 'error') + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
-  addEventListener('unhandledrejection', e => show('promise: ' + (e.reason && e.reason.message || e.reason)));
+  addEventListener('unhandledrejection', e => { const m = String(e.reason && e.reason.message || e.reason || ''); if (/audio|play\(\)|AbortError|NotAllowed|font|ServiceWorker|fetch|network/i.test(m)) { e.preventDefault(); return; } show('promise: ' + m); });
 })();
 </script>
 <script src="lb.js"></script>
@@ -357,6 +357,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
     <button class="btn alt" id="resMapBtn" style="min-width:120px">WORLDS</button>
     <button class="btn gold shopBtn" style="min-width:90px">SHOP</button>
   </div>
+  <button class="btn alt" id="resMenuBtn">MENU</button>
   <p class="sm" id="resCoins"></p>
 </div></div>
 
@@ -391,7 +392,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v50';
+const VERSION = 'v51';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -739,7 +740,7 @@ function unlockAudio() {
       vol();
     } catch (e) { AC = null; }
   }
-  if (AC && AC.state === 'suspended') AC.resume();
+  if (AC && AC.state === 'suspended') { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); }
 }
 function vol() { if (!AC) return; sfxG.gain.value = save.muted ? 0 : 1; musG.gain.value = save.muted || !save.music ? 0 : 0.5; }
 function tone(f, d, type = 'square', v = 0.08, f2 = null, when = 0, dest = sfxG) {
@@ -3005,6 +3006,7 @@ $('nextBtn').addEventListener('click', () => { unlockAudio(); startStage(G.d + 1
 $('resMapBtn').addEventListener('click', () => showMap(worldOf(G.d)));
 $('outRetry').addEventListener('click', () => { leftNotice = false; unlockAudio(); startStage(G ? G.d : save.unlocked); });
 $('outMenu').addEventListener('click', () => { leftNotice = false; goMenu(); });
+$('resMenuBtn').addEventListener('click', () => goMenu());
 $('endBtn').addEventListener('click', goMenu);
 function tgl(k) { save[k] = !save[k]; persist(); vol(); refreshMenu(); unlockAudio(); }
 $('soundBtn').addEventListener('click', () => tgl('muted')); $('soundBtn2').addEventListener('click', () => tgl('muted'));
