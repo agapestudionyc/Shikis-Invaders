@@ -59,6 +59,8 @@ img.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .coins{display:inline-flex;align-items:center;gap:4px;color:#ffd84a}
 .coins img{width:12px;image-rendering:pixelated}
 #shopPaint{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;font-size:9px}#shopPaint img{width:34px;image-rendering:pixelated}#shopPaint input{width:54px;height:34px;border:3px solid var(--ink);padding:0;background:none;cursor:pointer}
+#shop .card{max-height:calc(100vh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch}@media (max-height:500px){#shop .sitem{padding:6px 4px;gap:3px}#shop h2{margin:0}#shop p{margin:4px 0}}
+#shopShips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}#shopShips .sitem img{width:34px}#shopShips .sitem.on{box-shadow:0 0 0 3px #7dff9a}
 #shopGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .sitem{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;font-size:8px;line-height:1.5;background:#2a1a63;color:#fff;border:0;box-shadow:0 0 0 3px var(--ink)}
 .sitem img{width:30px;image-rendering:pixelated}
@@ -337,8 +339,10 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
 <div id="shop" class="overlay"><div class="card" style="max-width:520px">
   <h2>KITTY SHOP</h2>
   <p class="big coins" id="shopCoins"></p>
-  <p class="sm">Carry more of each power-up, for good (up to 10).<br>Earn coins by clearing stages: more stars, more coins.</p>
+  <p class="sm"><b>POWER-UPS</b> · extra slots for your next stage only (up to 10)<br>Earn coins by clearing stages: more stars, more coins.</p>
   <div id="shopGrid"></div>
+  <p class="sm"><b>SHIPS</b> · yours forever</p>
+  <div id="shopShips"></div>
   <div id="shopPaint"></div>
   <button class="btn" id="shopBack">BACK</button>
 </div></div>
@@ -387,7 +391,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v46';
+const VERSION = 'v47';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -406,7 +410,7 @@ if (!save.tips) save.tips = {};
 if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
 function persist() { try { localStorage.setItem('cat8', JSON.stringify(save)); } catch (e) {} }
 /* two campaigns in one save: solo (hers) and co-op (TV). the inactive one lives in save.altCamp */
-const CAMP_KEYS = ['caps', 'unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins'];
+const CAMP_KEYS = ['capNext', 'capRun', 'unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins'];
 let COOP = false;
 function swapCampaign(toCoop) {
   if (COOP === toCoop) return;
@@ -596,15 +600,29 @@ const SHIP_ROWS = [
 let SPR = {};
 const PCOL = ['#ff4f97', '#38d6ff', '#ffd84a', '#5fd36d'];
 const PAINT_PRICE = 500;
+// ship skins: 'P' pixels take the paint color, so every skin can be painted
+const SKINS = {
+  classic: { name: 'CLASSIC', rows: null, price: 0 },
+  arrow: { name: 'STAR ARROW', price: 1000, rows: [
+    '.......k.......', '......kck......', '......kck......', '.....kPcPk.....', '.....kPwPk.....', '....kPPwPPk....', '.k..kPwwwPk..k.',
+    'kPk.kPPwPPk.kPk', 'kPPkkPPPPPkkPPk', 'kPPPPPkwkPPPPPk', '.kPPPkkokkPPPk.', '..kkk.kyk.kkk..', '.......o.......'] },
+  granny: { name: 'SPACE GRANNY', price: 1000, rows: [
+    '....kssk.....', '...kssssk....', '..kssssssk...', '.kssnnnnssk..', '.ksnkknkknsk.', '.ksnnnnnnnsk.', '..knnrrrnnk..',
+    '...knnnnnk...', '..kPPwwwPPk..', '.kPPPwwwPPPk.', 'knPPPPPPPPPnk', 'knPPPPPPPPPnk', '.kPPPPPPPPPk.', '..kkk...kkk..'] },
+  van: { name: 'PET CONTROL', price: 1000, rows: [
+    '...kkkkkkk...', '..kPPPPPPPk..', '..kPcccccPk..', '..kPcccccPk..', '..kPPPPPPPk..', '..kwwwwwwwk..', '..kwrwwwcwk..',
+    '..kwwwwwwwk..', 'kkkwwwPwwwkkk', 'kkkwwPPPwwkkk', '..kwPwPwPwk..', '..kwwwwwwwk..', 'kkkwwwwwwwkkk', 'kkkPPPPPPPkkk', '..kkkkkkkkk..'] },
+};
+const shipRows = () => (SKINS[save.skin] && SKINS[save.skin].rows) || SHIP_ROWS;
 function applyShipColor() {
-  const c = save.paint && /^#[0-9a-f]{6}$/i.test(save.shipCol || '') ? save.shipCol : null;
-  SPR.ship = mk(SHIP_ROWS, c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P);
+  const c = save.paint && /^#[0-9a-f]{6}$/i.test(save.shipCol || '') ? save.shipCol : null, rows = shipRows();
+  SPR.ship = mk(rows, c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P);
+  PCOL.forEach((pc, i) => { SPR['ship' + i] = mk(rows, Object.assign({}, SPR._P, { P: pc })); });
 }
 function buildSprites() {
   const P = { k: K, P: '#ff4f97', w: '#ffe6f1', y: '#ffd84a', o: '#ff8a3a', c: '#7fd4ff', b: '#8a5230', B: '#b07040', g: '#5fd36d', l: '#b8ffb0',
-    r: '#ff3d6e', W: '#ffffff', z: '#ffffff', s: '#c0c8d8', a: '#7dff5a', A: '#c8ff9a' };
+    r: '#ff3d6e', W: '#ffffff', z: '#ffffff', s: '#c0c8d8', a: '#7dff5a', A: '#c8ff9a', n: '#ffd2b0' };
   SPR._P = P; applyShipColor();
-  PCOL.forEach((c, i) => { SPR['ship' + i] = mk(SHIP_ROWS, Object.assign({}, P, { P: c })); });
   SPR.fishB = mk(['.c.', 'ccc', 'ckc', 'ccc', '.c.', 'c.c'], { c: '#7fd4ff', k: K });
   SPR.fishY = mk(['.y.', 'yyy', 'yky', '.y.', 'y.y'], { y: '#ffd84a', k: K });
   const PP = { k: '#2a1408', b: '#8a5230', h: '#c98a4e', d: '#5c3418', W: '#ffffff', e: '#1a0f26' };
@@ -1683,6 +1701,7 @@ function startStage(d) {
   save.weapon = 'fish'; save.wlvl = 1;
   // power-ups start fresh every stage (capacity 5, upgradable in the shop). A daily-treat bonus is handed out here, once.
   const bn = save.bonus || {};
+  save.capRun = save.capNext || {}; save.capNext = {}; delete save.caps;   // bought slots are used up by this stage
   for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(itemCap(k), bn[k] || 0);
   save.bonus = {};
   const n = COOP ? Math.max(1, players.length) : 1;
@@ -2912,9 +2931,9 @@ $('dailyBtn').addEventListener('click', () => {
   save.streak = save.lastDaily === y ? save.streak + 1 : 1;
   save.lastDaily = today(); save.hearts = MAXH; save.heartT = Date.now();
   save.bonus = save.bonus || {};
-  save.bonus.bomb = Math.min(itemCap('bomb'), (save.bonus.bomb || 0) + 1);
+  save.bonus.bomb = Math.min(nextCap('bomb'), (save.bonus.bomb || 0) + 1);
   const extra = save.streak % 3 === 0 ? ['shield', 'nap', 'magnet'][irand(0, 2)] : null;
-  if (extra) save.bonus[extra] = Math.min(itemCap(extra), (save.bonus[extra] || 0) + 1);
+  if (extra) save.bonus[extra] = Math.min(nextCap(extra), (save.bonus[extra] || 0) + 1);
   persist(); SFX.power(); refreshMenu(); renderPanel();
   toast(`DAILY TREAT! FULL HEARTS · NEXT STAGE: +1 BOMB${extra ? ' +' + extra.toUpperCase() : ''} · DAY ${save.streak}`);
 });
@@ -3009,20 +3028,30 @@ $('lbCoop').addEventListener('click', () => { lbMode = 'coop'; renderBoard(); })
 for (const el of document.querySelectorAll('.lbBtn')) el.addEventListener('click', openBoard);
 $('lbBack').addEventListener('click', () => { if (lbFrom === 'results') showOverlay('results'); else if (lbFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
 
-/* ---------------- KITTY SHOP: coins -> 1 power-up for the next stage ---------------- */
-// the shop sells carrying capacity: every item starts at 5 slots, upgradable to 10. Price climbs each level.
-const SHOP = [['nap', 'NAP', 25, 10], ['shield', 'BUBBLE', 35, 12], ['magnet', 'MAGNET', 45, 15], ['bomb', 'BOMB', 60, 20]];
+/* ---------------- KITTY SHOP: next-stage slots + ships and paint that you keep ---------------- */
+// power-up slots: every item holds 5; extra slots bought here count for the NEXT stage only (max 10). Flat price.
+const SHOP = [['nap', 'NAP', 25], ['shield', 'BUBBLE', 35], ['magnet', 'MAGNET', 45], ['bomb', 'BOMB', 60]];
 const ITEM_MAX = 10;
-const itemCap = k => Math.min(ITEM_MAX, 5 + ((save.caps || {})[k] || 0));
-const capPrice = it => it[2] + (itemCap(it[0]) - 5) * it[3];
+const itemCap = k => Math.min(ITEM_MAX, 5 + ((save.capRun || {})[k] || 0));    // the stage being played
+const nextCap = k => Math.min(ITEM_MAX, 5 + ((save.capNext || {})[k] || 0));   // what the shop has set up for the next one
+const capPrice = it => it[2];
 let shopFrom = 'menu';
 function openShop() { shopFrom = state === 'results' ? 'results' : state === 'lobby' ? 'lobby' : 'menu'; if (state !== 'results') state = 'shop'; showOverlay('shop'); renderShop(); }
 function renderShop() {
   const c = save.coins || 0;
   $('shopCoins').innerHTML = `<img src="${iconUrl.coin}" style="width:18px"> ${c} COINS`;
-  $('shopGrid').innerHTML = SHOP.map(it => { const [k, nm] = it, cap = itemCap(k), mx = cap >= ITEM_MAX, pr = capPrice(it);
+  $('shopGrid').innerHTML = SHOP.map(it => { const [k, nm] = it, cap = nextCap(k), mx = cap >= ITEM_MAX, pr = capPrice(it);
     return `<button class="sitem" data-k="${k}" ${mx || c < pr ? 'disabled' : ''}><img src="${iconUrl['item_' + k]}"><b>${nm}</b><i>CARRY ${cap}${mx ? ' · MAX' : ' → ' + (cap + 1)}</i><span class="pr">${mx ? 'SOLD OUT' : pr + ' COINS'}</span></button>`; }).join('');
   for (const el of $('shopGrid').querySelectorAll('.sitem')) el.addEventListener('click', () => buy(el.dataset.k));
+  const own = save.skins || {}, cur = SKINS[save.skin] ? save.skin : 'classic';
+  $('shopShips').innerHTML = Object.entries(SKINS).map(([id, sk]) => { const have = id === 'classic' || own[id], on = id === cur;
+    return `<button class="sitem${on ? ' on' : ''}" data-s="${id}" ${!have && c < sk.price ? 'disabled' : ''}><img src="${bigUrl(mk(sk.rows || SHIP_ROWS, SPR._P))}"><b>${sk.name}</b><span class="pr">${on ? 'FLYING' : have ? 'SELECT' : sk.price + ' COINS'}</span></button>`; }).join('');
+  for (const el of $('shopShips').querySelectorAll('.sitem')) el.addEventListener('click', () => {
+    const id = el.dataset.s, sk = SKINS[id]; save.skins = save.skins || {};
+    if (id !== 'classic' && !save.skins[id]) { if ((save.coins || 0) < sk.price) return; save.coins -= sk.price; save.skins[id] = 1; toast(`${sk.name} IS YOURS!`); SFX.power(); }
+    else SFX.pick();
+    save.skin = id; applyShipColor(); persist(); renderShop(); renderPanel();
+  });
   const sp = $('shopPaint');
   if (!save.paint) {
     sp.innerHTML = `<button class="btn gold" id="paintBuy" ${c < PAINT_PRICE ? 'disabled' : ''} style="min-width:0;font-size:10px">SHIP PAINT JOB · ${PAINT_PRICE} COINS</button>`;
@@ -3035,9 +3064,9 @@ function renderShop() {
 }
 function buy(k) {
   const it = SHOP.find(x => x[0] === k); if (!it) return;
-  const pr = capPrice(it); if (itemCap(k) >= ITEM_MAX || (save.coins || 0) < pr) return;
-  save.coins -= pr; save.caps = save.caps || {}; save.caps[k] = (save.caps[k] || 0) + 1; persist(); SFX.power(); unlockAudio();
-  toast(`${it[1]}: NOW YOU CAN CARRY ${itemCap(k)}!`); renderShop(); renderPanel();
+  const pr = capPrice(it); if (nextCap(k) >= ITEM_MAX || (save.coins || 0) < pr) return;
+  save.coins -= pr; save.capNext = save.capNext || {}; save.capNext[k] = (save.capNext[k] || 0) + 1; persist(); SFX.power(); unlockAudio();
+  toast(`NEXT STAGE: CARRY ${nextCap(k)} ${it[1]}S`); renderShop(); renderPanel();
 }
 for (const el of document.querySelectorAll('.shopBtn')) el.addEventListener('click', openShop);
 $('shopBack').addEventListener('click', () => { if (shopFrom === 'results') showOverlay('results'); else if (shopFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
