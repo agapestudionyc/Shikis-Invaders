@@ -21,10 +21,14 @@
   addEventListener('unhandledrejection', e => { const m = String(e.reason && e.reason.message || e.reason || ''); if (/audio|play\(\)|AbortError|NotAllowed|font|ServiceWorker|fetch|network/i.test(m)) { e.preventDefault(); return; } show('promise: ' + m); });
 })();
 </script>
-<script src="lb.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
+/* Press Start 2P by CodeMan38, SIL Open Font License 1.1, self-hosted so the game makes no outside requests */
+@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ps2p-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ps2p-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+#full .feat{list-style:none;padding:0;margin:8px 0;text-align:left;line-height:2}
+#full .feat li::before{content:'★ ';color:#ffd84a}
+#codeRow input{font:inherit;font-size:10px;padding:8px;width:150px;background:#0d0b24;color:#fff;border:3px solid #fff;text-transform:uppercase}
+.lockcard{display:block;width:100%;margin:6px 0}
 :root{--ink:#1a0f26;--pink:#ff4f97;--cream:#ffe9a8;--lav:#c8b8ff;--panel:#140d2e}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0d0b24;overflow:hidden;overscroll-behavior:none;touch-action:none;
@@ -347,6 +351,20 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <button class="btn" id="shopBack">BACK</button>
 </div></div>
 
+<div id="full" class="overlay"><div class="card" style="max-width:520px">
+  <h2>FULL GAME</h2>
+  <p class="sm">The free version includes worlds 1 to 3.<br>Unlock everything with one purchase:</p>
+  <ul class="feat sm">
+    <li>WORLDS 4 TO 9 · 30 STAGES + 6 BOSSES</li>
+    <li>3 SPECIAL SHIPS + SHIP PAINT JOB</li>
+    <li>CO-OP · TV MODE · UP TO 4 PLAYERS</li>
+  </ul>
+  <button class="btn gold" id="fullBuy">UNLOCK FULL GAME</button>
+  <p class="sm" id="fullMsg"></p>
+  <div class="row" id="codeRow"><input id="codeIn" maxlength="20" placeholder="TESTER CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="chip" id="codeBtn">REDEEM</button></div>
+  <button class="btn alt" id="fullBack">BACK</button>
+</div></div>
+
 <div id="results" class="overlay"><div class="card">
   <h2 id="resTitle">STAGE CLEAR!</h2>
   <div id="resStars"><span>★</span><span>★</span><span>★</span></div>
@@ -392,7 +410,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v51';
+const VERSION = 'v52';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -405,7 +423,37 @@ let state = 'menu', G = null, clock = 0;
 const freshSave = () => ({ unlocked: 1, stars: {}, best: {}, hearts: MAXH, heartT: Date.now(), bomb: 0, shield: 0, nap: 0, magnet: 0,
   kibble: 0, coins: 0, weapon: 'fish', wlvl: 1, lastDaily: '', streak: 0, muted: false, music: true, padLeft: false, won: false, tips: {} });
 const save = freshSave();
-try { Object.assign(save, JSON.parse(localStorage.getItem('cat8') || localStorage.getItem('shiki8') || '{}')); } catch (e) {}
+try { const raw = JSON.parse(localStorage.getItem('cat8') || localStorage.getItem('shiki8') || '{}'); if (raw && typeof raw === 'object' && !Array.isArray(raw)) for (const k of Object.keys(raw)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') save[k] = raw[k]; } catch (e) {}
+/* a damaged or hand-edited save must never brick the game: force every field back to a sane type and range */
+function cleanSave(o) {
+  if (!o || typeof o !== 'object') return;
+  const f = freshSave(), isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const num = (k, lo, hi, int = true) => { let v = +o[k]; if (!Number.isFinite(v)) v = f[k] !== undefined ? f[k] : lo; v = clamp(v, lo, hi); o[k] = int ? Math.floor(v) : v; };
+  num('unlocked', 1, 45); num('hearts', 0, MAXH); num('coins', 0, 1e7); num('kibble', 0, 1e4); num('wlvl', 1, 9); num('streak', 0, 1e5);
+  for (const k of ['bomb', 'shield', 'nap', 'magnet']) num(k, 0, 99);
+  if (!Number.isFinite(+o.heartT) || +o.heartT > Date.now() + 864e5) o.heartT = Date.now(); else o.heartT = +o.heartT;
+  for (const k of ['stars', 'best', 'tips']) if (!isObj(o[k])) o[k] = {};
+  for (const k of ['stars', 'best']) for (const d of Object.keys(o[k])) { const v = +o[k][d]; if (!Number.isFinite(v)) delete o[k][d]; else o[k][d] = v; }
+  for (const k of ['capNext', 'capRun', 'bonus', 'skins']) if (o[k] !== undefined && !isObj(o[k])) o[k] = {};
+  for (const k of ['capNext', 'capRun', 'bonus']) if (o[k]) for (const i of Object.keys(o[k])) o[k][i] = clamp(Math.floor(+o[k][i] || 0), 0, 10);
+  if (!['fish', 'sardine', 'laser'].includes(o.weapon)) o.weapon = 'fish';
+  if (typeof o.lastDaily !== 'string') o.lastDaily = '';
+  if (o.shipCol !== undefined && !/^#[0-9a-f]{6}$/i.test(String(o.shipCol))) delete o.shipCol;
+  if (o.skin !== undefined && typeof o.skin !== 'string') delete o.skin;
+  if (o.portalBlk !== undefined && !isObj(o.portalBlk)) delete o.portalBlk;
+  for (const k of ['muted', 'won', 'padLeft']) o[k] = !!o[k];
+  if (o.music !== undefined) o.music = !!o.music;
+  o.inStage = o.inStage ? 1 : 0;
+  num('secretWins', 0, 1e6);
+}
+cleanSave(save);
+/* FREE vs FULL: free = worlds 1-3, classic ship, solo. FULL unlocks worlds 4-9, ships, paint and co-op.
+   On Google Play the purchase sets save.full through Play Billing; on the web it is a demo (a tester code also unlocks it). */
+const FREE_MAX = 15;
+save.full = save.full === 1 ? 1 : 0;
+const isFull = () => save.full === 1;
+const SKIN = () => isFull() && typeof save.skin === 'string' ? save.skin : 'classic';
+if (save.altCamp !== undefined) { if (save.altCamp && typeof save.altCamp === 'object' && !Array.isArray(save.altCamp)) { const a = Object.assign(freshSave(), save.altCamp); cleanSave(a); const c = {}; for (const k of ['capNext', 'capRun', 'unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins']) c[k] = a[k]; save.altCamp = c; } else delete save.altCamp; }
 if (!save.tips) save.tips = {};
 /* old saves kept earned bombs in 'bombs', which the item button never read: move them over once */
 if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
@@ -618,10 +666,10 @@ const SKINS = {
     '.....krkck.........', '..kkkkkkkkkkkkk....', '.kwwwwwwwwwwwwkk...', '.kwkskskwwwwwwkcck.', '.kwkskskwwPwwwkccck',
     '.kwwwwwwwPPPwwwwwwk', '.kPPPPPPPPPPPPPPPPk', '.kwwwwwwwwwwwwwwwyk', '.kkkkkkkkkkkkkkkkkk', '...kssk.....kssk...', '....kk.......kk....'] },
 };
-const shipRows = () => (SKINS[save.skin] && SKINS[save.skin].rows) || SHIP_ROWS;
+const shipRows = () => (SKINS[SKIN()] && SKINS[SKIN()].rows) || SHIP_ROWS;
 function applyShipColor() {
-  const c = save.paint && /^#[0-9a-f]{6}$/i.test(save.shipCol || '') ? save.shipCol : null, rows = shipRows();
-  const pal = c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P, sk = SKINS[save.skin];
+  const c = isFull() && save.paint && /^#[0-9a-f]{6}$/i.test(save.shipCol || '') ? save.shipCol : null, rows = shipRows();
+  const pal = c ? Object.assign({}, SPR._P, { P: c, w: shade(c, 0.78) }) : SPR._P, sk = SKINS[SKIN()];
   SPR.ship = mk(rows, pal); SPR.shipB = sk && sk.rows2 ? mk(sk.rows2, pal) : null;
   PCOL.forEach((pc, i) => { SPR['ship' + i] = mk(rows, Object.assign({}, SPR._P, { P: pc })); });
 }
@@ -1701,6 +1749,7 @@ function drawTip() {
   b.globalAlpha = 1;
 }
 function startStage(d) {
+  if (d > FREE_MAX && !isFull()) { showFull(); return; }
   syncHearts();
   if (save.hearts <= 0) { showOut(); return; }
   const C = config(d);
@@ -1751,7 +1800,7 @@ function catType(i) { return G.C.candy ? CANDY_TYPES[i % 4] : NORMAL_TYPES[(i + 
 function newCat(i, extra) {
   const C = G.C, armor = rand() < C.armor;
   const c = Object.assign({ type: catType(i), hp: C.hp * (armor ? 2 : 1), armor, bub: rand() < C.bubble ? 3 : 0, dodge: rand() < C.dodge, ox: 0, dcd: 0, hitT: 0, band: false, x: -30, y: -30, t: rand(10), throwT: 0, flash: 0, blink: 0, blinkT: rand(1, 4), mode: 'form', delay: 0 }, extra);
-  if (save.skin === 'granny' && !c.big && c.hp > 1) c.hp -= 1;   // the cats love granny: one hit less
+  if (SKIN() === 'granny' && !c.big && c.hp > 1) c.hp -= 1;   // the cats love granny: one hit less
   return c;
 }
 function makeForm(rows, cols) {
@@ -2201,7 +2250,7 @@ function updateRocks(dt) {
       if (rk.crush || rand() < 0.5) { dropItem('kibble', rk.x, rk.y); if (rk.crush) G.drops[G.drops.length - 1].pull = true; }
       continue;
     }
-    if (save.skin === 'arrow') { const ps = G.ships.find(ps => ps.alive && Math.hypot(rk.x - ps.x, rk.y - ps.y) < rk.rad + 13); if (ps) { rk.hp = 0; rk.crush = true; G.shake = Math.max(G.shake, 0.12); SFX.bonk(); part('puff', rk.x, rk.y, 0, 0, 0.3, '#ffffff'); out.push(rk); continue; } }
+    if (SKIN() === 'arrow') { const ps = G.ships.find(ps => ps.alive && Math.hypot(rk.x - ps.x, rk.y - ps.y) < rk.rad + 13); if (ps) { rk.hp = 0; rk.crush = true; G.shake = Math.max(G.shake, 0.12); SFX.bonk(); part('puff', rk.x, rk.y, 0, 0, 0.3, '#ffffff'); out.push(rk); continue; } }
     for (const ps of G.ships) if (ps.alive && Math.hypot(rk.x - ps.x, rk.y - ps.y) < rk.rad + 4) { withShip(ps, hurtPlayer); rk.hp -= 3; }
     if (rk.y > BH + 16) continue;
     out.push(rk);
@@ -2211,7 +2260,7 @@ function updateRocks(dt) {
 // PET CONTROL van: a roof launcher fires a small homing missile at the nearest cat every ~2 s (1 damage)
 function updateMissiles(dt) {
   const g = G; g.mis = g.mis || [];
-  if (save.skin === 'van') for (const s of g.ships) {
+  if (SKIN() === 'van') for (const s of g.ships) {
     if (!s.alive) continue; s.misT = (s.misT === undefined ? 1.5 : s.misT) - dt;
     if (s.misT <= 0 && g.cats.some(c => !c.dead && c.y > 0)) { s.misT = 2.1; g.mis.push({ x: s.x - 3, y: s.y - 7, a: -Math.PI / 2 + rand(-0.25, 0.25), t: 0, lit: false }); tone(180, 0.08, 'square', 0.03, 120); part('puff', s.x - 3, s.y - 7, 0, 0, 0.2, '#d9cde6'); }
   }
@@ -2237,7 +2286,7 @@ function updateMissiles(dt) {
 }
 // SPACE GRANNY: waves at the cats and talks to them
 function updateGranny(dt) {
-  if (save.skin !== 'granny' || !G.ship.alive) return;
+  if (SKIN() !== 'granny' || !G.ship.alive) return;
   G.granT = (G.granT === undefined ? 4 : G.granT) - dt;
   if (G.granT <= 0) { G.granT = rand(5, 9); floatText(G.ship.x, G.ship.y - 14, ['HERE KITTY KITTY!', 'SWEETIES!', 'WHO WANTS TREATS?', 'MY BABIES!', 'COME TO GRANNY!'][irand(0, 4)], '#ffb3d9'); part('heart', G.ship.x, G.ship.y - 8, rand(-15, 15), -40, 0.8); }
 }
@@ -2464,7 +2513,7 @@ function drawGame() {
   } else if (multi) { const lv = s === g.ship ? save.wlvl : s.wlvl; for (let k = 0; k < 5; k++) { b.fillStyle = k < lv ? PCOL[s.id] : 'rgba(255,255,255,.25)'; b.fillRect(Math.round(s.x) - 5 + k * 2, Math.round(s.y) + 10, 1, 1); } }
   if (multi) text('P' + (s.id + 1), s.x, s.y - 14, PCOL[s.id], 1, 'center');
   if (!(s.inv > 0 && Math.floor(s.inv * 12) % 2)) {
-    { const gr = save.skin === 'granny', wave = gr && Math.floor(clock * 3) % 2, by = gr ? Math.round(Math.sin(clock * 5)) : 0;
+    { const gr = SKIN() === 'granny', wave = gr && Math.floor(clock * 3) % 2, by = gr ? Math.round(Math.sin(clock * 5)) : 0;
       blitC(multi ? SPR['ship' + s.id] : (wave && SPR.shipB ? SPR.shipB : SPR.ship), s.x, s.y + by); }
     b.fillStyle = Math.floor(clock * 20) % 2 ? '#ffd84a' : '#ff8a3a';
     b.fillRect(Math.round(s.x) - 1, Math.round(s.y) + 6, 3, 2 + Math.floor(clock * 20) % 2);
@@ -2840,7 +2889,7 @@ function renderPanel() {
     lastItems[k] = n;
   }
 }
-const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby', 'shop', 'board'];
+const OVL = ['menu', 'map', 'pause', 'results', 'out', 'ending', 'settings', 'lobby', 'shop', 'board', 'full'];
 function showOverlay(id) { for (const o of OVL) $(o).classList.toggle('show', o === id); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function totalStars() { return Object.values(save.stars).reduce((a, v) => a + v, 0); }
@@ -2849,8 +2898,10 @@ function refreshMenu() {
   $('menuHearts').innerHTML = Array.from({ length: MAXH }, (_, i) => `<img class="px" style="width:26px;opacity:${i < save.hearts ? 1 : 0.2}" src="${iconUrl.heart}">`).join(' ') +
     (save.hearts < MAXH ? `<br><span class="sm">NEXT HEART ${fmt(msToNext())}</span>` : '');
   const d = save.unlocked;
-  $('playBtn').textContent = save.hearts > 0 ? (d > 1 ? `CONTINUE ${worldOf(d)}-${stageOf(d)}` : 'PLAY') : 'WAITING FOR HEARTS';
-  $('playBtn').disabled = save.hearts <= 0;
+  const paywall = d > FREE_MAX && !isFull();
+  $('playBtn').textContent = paywall ? 'UNLOCK WORLDS 4-9' : save.hearts > 0 ? (d > 1 ? `CONTINUE ${worldOf(d)}-${stageOf(d)}` : 'PLAY') : 'WAITING FOR HEARTS';
+  $('playBtn').disabled = !paywall && save.hearts <= 0;
+  $('coopBtn').textContent = isFull() ? 'CO-OP · TV MODE' : 'CO-OP · TV MODE · FULL GAME';
   const daily = save.lastDaily !== today();
   $('dailyBtn').style.display = daily ? '' : 'none';
   $('dailyBtn').classList.toggle('pulse', daily);
@@ -2867,11 +2918,13 @@ function showMap(w) {
   if (!w) {
     mapWorld = 0; $('mapTitle').textContent = '9 WORLDS · 9 LIVES'; worlds.style.display = ''; stages.style.display = 'none';
     worlds.innerHTML = WORLDS.map((Wd, i) => {
+      const paid = i * 5 + 1 > FREE_MAX && !isFull();
+      if (paid) return `<button class="wcard locked paid" data-w="${i + 1}" style="background:${Wd.bands[Wd.candy ? 5 : 3]}"><div class="n">LIFE ${i + 1}</div>FULL GAME<div class="stars">TAP TO UNLOCK</div></button>`;
       const first = i * 5 + 1, locked = first > save.unlocked, st = [1, 2, 3, 4, 5].reduce((a, s) => a + (save.stars[i * 5 + s] || 0), 0);
       const cur = save.unlocked >= first && save.unlocked <= first + 4;
       return `<button class="wcard ${locked ? 'locked' : ''} ${cur ? 'cur' : ''}" data-w="${i + 1}" style="background:${Wd.bands[Wd.candy ? 5 : 3]}"><div class="n">LIFE ${i + 1}</div>${locked ? 'LOCKED' : Wd.name}<div class="stars">★${st}/15</div></button>`;
     }).join('');
-    for (const el of worlds.querySelectorAll('.wcard')) el.addEventListener('click', () => { if (!el.classList.contains('locked')) showMap(+el.dataset.w); });
+    for (const el of worlds.querySelectorAll('.wcard')) el.addEventListener('click', () => { if (el.classList.contains('paid')) showFull(); else if (!el.classList.contains('locked')) showMap(+el.dataset.w); });
   } else {
     mapWorld = w; const Wd = WORLDS[w - 1];
     $('mapTitle').textContent = `LIFE ${w} · ${Wd.name}`; worlds.style.display = 'none'; stages.style.display = '';
@@ -2963,7 +3016,7 @@ window.addEventListener('keyup', e => { keys[e.key] = false; });
 $('playBtn').addEventListener('click', () => { unlockAudio(); startStage(save.unlocked); });
 $('mapBtn').addEventListener('click', () => { unlockAudio(); showMap(0); });
 $('mapBack').addEventListener('click', () => { if (mapWorld) showMap(0); else goMenu(); });
-$('coopBtn').addEventListener('click', () => { unlockAudio(); enterCoop(); });
+$('coopBtn').addEventListener('click', () => { unlockAudio(); if (!isFull()) { showFull(); return; } enterCoop(); });
 $('coopStart').addEventListener('click', () => { if (!players.length) return; unlockAudio(); goFull(true); startStage(save.unlocked); });
 $('coopMap').addEventListener('click', () => { unlockAudio(); showMap(0); });
 $('coopBack').addEventListener('click', () => { players = []; swapCampaign(false); goMenu(); resize(); });
@@ -3088,6 +3141,10 @@ function renderShop() {
   $('shopGrid').innerHTML = SHOP.map(it => { const [k, nm] = it, cap = nextCap(k), mx = cap >= ITEM_MAX, pr = capPrice(it);
     return `<button class="sitem" data-k="${k}" ${mx || c < pr ? 'disabled' : ''}><img src="${iconUrl['item_' + k]}"><b>${nm}</b><i>CARRY ${cap}${mx ? ' · MAX' : ' → ' + (cap + 1)}</i><span class="pr">${mx ? 'SOLD OUT' : pr + ' COINS'}</span></button>`; }).join('');
   for (const el of $('shopGrid').querySelectorAll('.sitem')) el.addEventListener('click', () => buy(el.dataset.k));
+  if (!isFull()) {
+    $('shopShips').innerHTML = '';
+    $('shopPaint').innerHTML = `<button class="btn gold" id="shipsLock" style="min-width:0;font-size:10px">🔒 SHIPS + PAINT JOB · FULL GAME</button>`; $('shipsLock').addEventListener('click', () => showFull('shop')); return;
+  }
   const own = save.skins || {}, cur = SKINS[save.skin] ? save.skin : 'classic';
   $('shopShips').innerHTML = Object.entries(SKINS).map(([id, sk]) => { const have = id === 'classic' || own[id], on = id === cur;
     return `<button class="sitem${on ? ' on' : ''}" data-s="${id}" ${!have && c < sk.price ? 'disabled' : ''}><img src="${bigUrl(mk(sk.rows || SHIP_ROWS, SPR._P))}"><b>${sk.name}</b>${sk.perk ? `<i>${sk.perk}</i>` : ''}<span class="pr">${on ? 'FLYING' : have ? 'SELECT' : sk.price + ' COINS'}</span></button>`; }).join('');
@@ -3115,6 +3172,33 @@ function buy(k) {
 }
 for (const el of document.querySelectorAll('.shopBtn')) el.addEventListener('click', openShop);
 $('shopBack').addEventListener('click', () => { if (shopFrom === 'results') showOverlay('results'); else if (shopFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
+
+/* ---------------- FULL GAME (paywall) ---------------- */
+let fullFrom = 'menu';
+function showFull(from) {
+  fullFrom = from || 'menu';
+  if (fullFrom !== 'shop' && state !== 'menu' && state !== 'map') goMenu();
+  if (fullFrom !== 'shop') state = 'menu';
+  $('fullMsg').textContent = ''; $('codeIn').value = ''; showOverlay('full'); SFX.pick && SFX.pick();
+}
+function grantFull(why) {
+  save.full = 1; persist(); applyShipColor(); refreshMenu(); renderPanel(); SFX.power(); toast(why || 'FULL GAME UNLOCKED!');
+  if (fullFrom === 'shop') { renderShop(); showOverlay('shop'); } else { state = 'menu'; showOverlay('menu'); }
+}
+$('fullBuy').addEventListener('click', () => {
+  // Google Play build: this becomes a Play Billing purchase (Digital Goods API). The web version is the free demo.
+  if (window.CatStore && typeof window.CatStore.buyFull === 'function') { window.CatStore.buyFull().then(ok => { if (ok) grantFull(); }).catch(() => { $('fullMsg').textContent = 'PURCHASE DID NOT GO THROUGH'; }); return; }
+  $('fullMsg').textContent = 'COMING SOON ON GOOGLE PLAY';
+});
+const TESTER_HASH = 'f1b5d67f85bd83454b8770773362c6891a4f401c723d1a93e174fdc1ba01c359';
+$('codeBtn').addEventListener('click', async () => {
+  const v = $('codeIn').value.trim().toUpperCase(); if (!v) return;
+  let ok = false;
+  try { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cat-astrophe:' + v)); ok = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('') === TESTER_HASH; } catch (e) {}
+  if (ok) grantFull('TESTER CODE ACCEPTED!'); else { $('fullMsg').textContent = 'THAT CODE DOES NOT WORK'; SFX.bonk && SFX.bonk(); }
+});
+$('codeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('codeBtn').click(); });
+$('fullBack').addEventListener('click', () => { if (fullFrom === 'shop') { renderShop(); showOverlay('shop'); } else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
 
 /* ---------------- CO-OP + CONTROLLERS ---------------- */
 let players = [];           // [{src: padIndex | 'kb'}]
