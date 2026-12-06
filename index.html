@@ -274,7 +274,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
     </div>
     <button class="btn gold" id="dailyBtn" style="display:none">DAILY TREAT</button>
     <button class="btn alt" id="coopBtn" style="background:#2b8fd6">CO-OP · TV MODE</button>
-    <div class="row"><button class="chip lbBtn" style="color:#ffd84a">TOP SCORES</button><button class="chip" id="settingsBtn">SETTINGS</button></div>
+    <div class="row"><button class="chip" id="settingsBtn">SETTINGS</button></div>
   </div>
 </div></div>
 
@@ -286,7 +286,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
   <div id="coopHearts"></div>
   <div class="row"><button class="btn" id="coopStart">START</button><button class="btn alt" id="coopMap" style="min-width:110px">WORLDS</button><button class="btn gold shopBtn" style="min-width:90px">SHOP</button></div>
   <p class="sm">STICK / D-PAD move · ships shoot by themselves<br>X bomb · Y bubble · B nap · RB magnet · START pause</p>
-  <div class="row"><button class="chip lbBtn" style="color:#ffd84a">TOP SCORES</button><button class="chip" id="coopBack">BACK TO SOLO</button></div>
+  <div class="row"><button class="chip" id="coopBack">BACK TO SOLO</button></div>
 </div></div>
 
 <div id="map" class="overlay"><div class="card">
@@ -336,7 +336,7 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
 <div id="shop" class="overlay"><div class="card" style="max-width:520px">
   <h2>KITTY SHOP</h2>
   <p class="big coins" id="shopCoins"></p>
-  <p class="sm">Buy power-ups for your next stage (max 5 each).<br>Earn coins by clearing stages: more stars, more coins.</p>
+  <p class="sm">Carry more of each power-up, for good (up to 10).<br>Earn coins by clearing stages: more stars, more coins.</p>
   <div id="shopGrid"></div>
   <button class="btn" id="shopBack">BACK</button>
 </div></div>
@@ -352,7 +352,6 @@ button.gpf{outline:3px solid #ffd84a;outline-offset:3px;animation:pulse 1s infin
     <button class="btn gold shopBtn" style="min-width:90px">SHOP</button>
   </div>
   <p class="sm" id="resCoins"></p>
-  <p class="sm"><button class="chip lbBtn" id="resLb" style="color:#ffd84a">TOP SCORES</button></p>
 </div></div>
 
 <div id="out" class="overlay"><div class="card">
@@ -386,7 +385,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v39';
+const VERSION = 'v40';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -405,7 +404,7 @@ if (!save.tips) save.tips = {};
 if (save.bombs !== undefined) { save.bomb = Math.min(5, Math.max(save.bomb || 0, save.bombs)); delete save.bombs; }
 function persist() { try { localStorage.setItem('cat8', JSON.stringify(save)); } catch (e) {} }
 /* two campaigns in one save: solo (hers) and co-op (TV). the inactive one lives in save.altCamp */
-const CAMP_KEYS = ['unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins'];
+const CAMP_KEYS = ['caps', 'unlocked', 'stars', 'best', 'hearts', 'heartT', 'bomb', 'shield', 'nap', 'magnet', 'kibble', 'weapon', 'wlvl', 'lastDaily', 'streak', 'won', 'inStage', 'secretWins', 'bonus', 'coins'];
 let COOP = false;
 function swapCampaign(toCoop) {
   if (COOP === toCoop) return;
@@ -762,11 +761,12 @@ const Music = {
     main: { mel: [72,0,76,79, 81,0,79,76, 74,0,76,0, 72,0,0,0, 72,0,76,79, 81,0,84,81, 79,0,76,74, 76,0,0,0, 77,0,81,84, 86,0,84,81, 79,0,76,0, 74,0,0,0, 76,0,79,81, 79,0,76,74, 72,0,74,76, 72,0,0,0], bass: [48,45,41,43,41,43,45,43] },
     dark: { mel: [69,0,72,0, 76,0,75,0, 74,0,72,0, 69,0,67,0, 69,0,72,0, 76,0,79,0, 77,0,76,0, 74,0,0,0], bass: [45,45,41,41,43,43,40,44] },
     candy: { mel: [84,0,88,91, 88,0,84,0, 86,0,89,93, 89,0,86,0, 84,0,88,91, 96,0,93,91, 89,88,86,84, 86,0,0,0], bass: [53,50,55,48,53,50,55,48] },
+    menu: { mel: [76,0,79,0, 81,0,79,76, 74,0,0,0, 72,0,74,0, 76,0,0,79, 76,0,74,72, 69,0,0,0, 0,0,0,0, 72,0,76,0, 79,0,81,79, 77,0,76,74, 72,0,0,0, 74,0,77,0, 76,0,74,72, 72,0,0,0, 0,0,0,0], bass: [48,45,50,43,48,45,41,43] },
     crazy: { mel: [69,70,73,0, 76,75,70,69, 81,0,80,76, 75,73,70,69, 69,72,75,78, 81,78,75,72, 70,76,70,76, 69,0,57,0], bass: [45,46,45,46,41,42,40,39] },
   },
   start(track, key = 0) {
     if (!AC) return; this.stop();
-    this.track = track; this.key = key; this.tempo = { main: 138, dark: 150, candy: 146, crazy: 178 }[track] || 140;
+    this.track = track; this.key = key; this.tempo = { main: 138, dark: 150, candy: 146, crazy: 178, menu: 96 }[track] || 140;
     this.next = AC.currentTime + 0.08; this.step = 0; this.timer = setInterval(() => this.sched(), 50);
   },
   stop() { clearInterval(this.timer); this.timer = null; },
@@ -774,6 +774,14 @@ const Music = {
   play(i, when) {
     const mf = m => 440 * Math.pow(2, (m + this.key - 69) / 12), tr = this.T[this.track];
     const m = tr.mel[i % tr.mel.length];
+    if (this.track === 'menu') {   // soft lounge: round tones, light brush on the off-beats
+      if (m) tone(mf(m), 0.32, 'triangle', 0.07, null, when, musG);
+      const bm = tr.bass[Math.floor(i / 8) % tr.bass.length];
+      if (i % 4 === 0) tone(mf(bm), 0.35, 'sine', 0.16, null, when, musG);
+      if (i % 4 === 2) tone(mf(bm + 7), 0.2, 'sine', 0.07, null, when, musG);
+      if (i % 4 === 3) noise(0.04, 0.015, 5000, when, musG);
+      return;
+    }
     if (m) tone(mf(m), 0.14, 'square', 0.03, null, when, musG);
     const bn = tr.bass[Math.floor(i / 8) % tr.bass.length];
     if (i % 4 === 0) tone(mf(bn), 0.2, 'triangle', 0.13, null, when, musG);
@@ -782,6 +790,24 @@ const Music = {
     if (this.track === 'crazy' && i % 8 === 4) noise(0.12, 0.08, 1200, when, musG);
   },
 };
+// main menu, shop, worlds and lobby get their own lazy tune, plus purrs and little meows now and then
+const MENU_STATES = ['menu', 'shop', 'map', 'lobby'];
+let ambT = 3;
+function purr(len = 1.4, v = 0.05) { if (!AC) return; for (let t = 0; t < len; t += 0.04) noise(0.03, v * (0.6 + 0.4 * Math.sin(t / len * Math.PI)), 180, t, musG); }
+function menuAudio(dt) {
+  if (!AC || AC.state !== 'running') return;
+  const on = MENU_STATES.includes(state);
+  if (on && (!Music.timer || Music.track !== 'menu')) Music.start('menu');
+  else if (!on && Music.timer && Music.track === 'menu') Music.stop();
+  if (!on || save.muted || !save.music) return;
+  if ((ambT -= dt) <= 0) {
+    ambT = rand(5, 10);
+    const r = rand();
+    if (r < 0.4) purr(rand(1.2, 2));
+    else if (r < 0.8) meowSound(rand(1.5, 2.2), 0.06, rand(0.2, 0.35));
+    else SFX.cuteMeow();
+  }
+}
 function stageTrack() { const C = G.C; return G.psy ? 'crazy' : C.candy ? 'candy' : (C.boss || C.mut >= 2) ? 'dark' : 'main'; }
 
 /* =====================================================================
@@ -937,7 +963,7 @@ function exitSecret() {
   g.secret = null; g.ship.inv = 2.5; g.ship.alive = true;
   if (win) {
     save.hearts = MAXH; save.heartT = Date.now(); g.lives = 3;
-    for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(5, (save[k] || 0) + 1);
+    for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(itemCap(k), (save[k] || 0) + 1);
     save.secretWins = (save.secretWins || 0) + 1; g.score += 5000; save.coins = (save.coins || 0) + 30;
     g.banner = { t: 3, big: 'SECRET CLEARED!', small: 'FULL HEARTS + LIVES + ITEMS + 30 COINS' };
   } else {
@@ -1566,9 +1592,9 @@ function startStage(d) {
   if (save.hearts <= 0) { showOut(); return; }
   const C = config(d);
   save.weapon = 'fish'; save.wlvl = 1;
-  // power-ups start fresh every stage (max 5 each). A daily-treat bonus is handed out here, once.
+  // power-ups start fresh every stage (capacity 5, upgradable in the shop). A daily-treat bonus is handed out here, once.
   const bn = save.bonus || {};
-  for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(5, bn[k] || 0);
+  for (const k of ['bomb', 'shield', 'nap', 'magnet']) save[k] = Math.min(itemCap(k), bn[k] || 0);
   save.bonus = {};
   const n = COOP ? Math.max(1, players.length) : 1;
   coopScale(C, n);
@@ -1885,8 +1911,8 @@ function collect(dr) {
   } else if (dr.kind === 'heart') {
     G.lives = Math.min(3, G.lives + 1); floatText(s.x, s.y - 16, '+1 LIFE!', '#7fe6ff'); SFX.power();
   } else if (dr.kind === 'item') {
-    const k = dr.item, full = (save[k] || 0) >= 5; save[k] = Math.min(5, (save[k] || 0) + 1);
-    if (full) { G.score += 100; floatText(s.x, s.y - 16, 'MAX 5! +100', '#ffe9a8'); }
+    const k = dr.item, cap = itemCap(k), full = (save[k] || 0) >= cap; save[k] = Math.min(cap, (save[k] || 0) + 1);
+    if (full) { G.score += 100; floatText(s.x, s.y - 16, `MAX ${cap}! +100`, '#ffe9a8'); }
     else floatText(s.x, s.y - 16, { bomb: '+BOMB', shield: '+BUBBLE', nap: '+NAP', magnet: '+MAGNET' }[k], '#b8ffcf');
     SFX.pick();
   }
@@ -2725,9 +2751,9 @@ $('dailyBtn').addEventListener('click', () => {
   save.streak = save.lastDaily === y ? save.streak + 1 : 1;
   save.lastDaily = today(); save.hearts = MAXH; save.heartT = Date.now();
   save.bonus = save.bonus || {};
-  save.bonus.bomb = Math.min(5, (save.bonus.bomb || 0) + 1);
+  save.bonus.bomb = Math.min(itemCap('bomb'), (save.bonus.bomb || 0) + 1);
   const extra = save.streak % 3 === 0 ? ['shield', 'nap', 'magnet'][irand(0, 2)] : null;
-  if (extra) save.bonus[extra] = Math.min(5, (save.bonus[extra] || 0) + 1);
+  if (extra) save.bonus[extra] = Math.min(itemCap(extra), (save.bonus[extra] || 0) + 1);
   persist(); SFX.power(); refreshMenu(); renderPanel();
   toast(`DAILY TREAT! FULL HEARTS · NEXT STAGE: +1 BOMB${extra ? ' +' + extra.toUpperCase() : ''} · DAY ${save.streak}`);
 });
@@ -2823,20 +2849,25 @@ for (const el of document.querySelectorAll('.lbBtn')) el.addEventListener('click
 $('lbBack').addEventListener('click', () => { if (lbFrom === 'results') showOverlay('results'); else if (lbFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
 
 /* ---------------- KITTY SHOP: coins -> 1 power-up for the next stage ---------------- */
-const SHOP = [['bomb', 'BOMB', 30], ['shield', 'BUBBLE', 40], ['nap', 'NAP', 30], ['magnet', 'MAGNET', 20]];
+// the shop sells carrying capacity: every item starts at 5 slots, upgradable to 10. Price climbs each level.
+const SHOP = [['nap', 'NAP', 25, 10], ['shield', 'BUBBLE', 35, 12], ['magnet', 'MAGNET', 45, 15], ['bomb', 'BOMB', 60, 20]];
+const ITEM_MAX = 10;
+const itemCap = k => Math.min(ITEM_MAX, 5 + ((save.caps || {})[k] || 0));
+const capPrice = it => it[2] + (itemCap(it[0]) - 5) * it[3];
 let shopFrom = 'menu';
 function openShop() { shopFrom = state === 'results' ? 'results' : state === 'lobby' ? 'lobby' : 'menu'; if (state !== 'results') state = 'shop'; showOverlay('shop'); renderShop(); }
 function renderShop() {
-  const bn = save.bonus || {}, c = save.coins || 0;
+  const c = save.coins || 0;
   $('shopCoins').innerHTML = `<img src="${iconUrl.coin}" style="width:18px"> ${c} COINS`;
-  $('shopGrid').innerHTML = SHOP.map(([k, nm, pr]) => `<button class="sitem" data-k="${k}" ${c < pr || (bn[k] || 0) >= 5 ? 'disabled' : ''}><img src="${iconUrl['item_' + k]}"><b>${nm}</b><span class="pr">${pr} COINS</span><i>${bn[k] ? 'NEXT STAGE x' + bn[k] : '&nbsp;'}</i></button>`).join('');
+  $('shopGrid').innerHTML = SHOP.map(it => { const [k, nm] = it, cap = itemCap(k), mx = cap >= ITEM_MAX, pr = capPrice(it);
+    return `<button class="sitem" data-k="${k}" ${mx || c < pr ? 'disabled' : ''}><img src="${iconUrl['item_' + k]}"><b>${nm}</b><i>CARRY ${cap}${mx ? ' · MAX' : ' → ' + (cap + 1)}</i><span class="pr">${mx ? 'SOLD OUT' : pr + ' COINS'}</span></button>`; }).join('');
   for (const el of $('shopGrid').querySelectorAll('.sitem')) el.addEventListener('click', () => buy(el.dataset.k));
 }
 function buy(k) {
-  const it = SHOP.find(x => x[0] === k), bn = save.bonus = save.bonus || {};
-  if (!it || (save.coins || 0) < it[2] || (bn[k] || 0) >= 5) return;
-  save.coins -= it[2]; bn[k] = (bn[k] || 0) + 1; persist(); SFX.power(); unlockAudio();
-  toast(`+1 ${it[1]} FOR YOUR NEXT STAGE`); renderShop(); renderPanel();
+  const it = SHOP.find(x => x[0] === k); if (!it) return;
+  const pr = capPrice(it); if (itemCap(k) >= ITEM_MAX || (save.coins || 0) < pr) return;
+  save.coins -= pr; save.caps = save.caps || {}; save.caps[k] = (save.caps[k] || 0) + 1; persist(); SFX.power(); unlockAudio();
+  toast(`${it[1]}: NOW YOU CAN CARRY ${itemCap(k)}!`); renderShop(); renderPanel();
 }
 for (const el of document.querySelectorAll('.shopBtn')) el.addEventListener('click', openShop);
 $('shopBack').addEventListener('click', () => { if (shopFrom === 'results') showOverlay('results'); else if (shopFrom === 'lobby') showLobby(); else { state = 'menu'; refreshMenu(); showOverlay('menu'); } });
@@ -2991,11 +3022,12 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
   requestAnimationFrame(loop);
-  try { pollPads(dt); update(dt); render(); }
+  try { pollPads(dt); update(dt); render(); menuAudio(dt); }
   catch (err) { const m = String(err && err.message); if (loop.last !== m) { loop.last = m; window.__err && window.__err(m + '\n' + String(err && err.stack || '').split('\n').slice(0, 3).join('\n')); } }
 }
 buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS(); $('verLbl').textContent = 'VERSION ' + VERSION;
 requestAnimationFrame(loop);
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => unlockAudio(), { once: true, capture: true });
 /* ---------------- install guide ---------------- */
 (() => {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
