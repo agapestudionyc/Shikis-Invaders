@@ -391,7 +391,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v48';
+const VERSION = 'v49';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -613,7 +613,7 @@ const SKINS = {
     rows2: [
     '....kssk.....', '...kssssk....', '..kssssssk...', '.kssnnnnssk..', '.ksnkknkknsk.', '.ksnnnnnnnsk.', 'n.knnrrrnnk.n',
     'kn.knnnnnk.nk', '.knkPwwwPknk.', '..kPPPwPPPk..', '..kPPPPPPPk..', '.kPPPPPPPPPk.', '.kPPPPPPPPPk.', '..kkk...kkk..'] },
-  van: { name: 'PET CONTROL', price: 1000, perk: 'AUTO MISSILES', rows: [
+  van: { name: 'PET CONTROL', price: 1250, perk: 'AUTO MISSILES', rows: [
     '.....krkck.........', '..kkkkkkkkkkkkk....', '.kwwwwwwwwwwwwkk...', '.kwkskskwwwwwwkcck.', '.kwkskskwwPwwwkccck',
     '.kwwwwwwwPPPwwwwwwk', '.kPPPPPPPPPPPPPPPPk', '.kwwwwwwwwwwwwwwwyk', '.kkkkkkkkkkkkkkkkkk', '...kssk.....kssk...', '....kk.......kk....'] },
 };
