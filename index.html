@@ -385,7 +385,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v42';
+const VERSION = 'v43';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -3075,7 +3075,13 @@ function loop(now) {
 }
 buildSprites(); buildPanelStatic(); initStars(); initAttract(); resize(); buildBg(0); refreshMenu(); renderPanel(); paintFS(); $('verLbl').textContent = 'VERSION ' + VERSION;
 requestAnimationFrame(loop);
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => unlockAudio(), { once: true, capture: true });
+// iPhone/iPad only allow sound after a real tap (touchend/click), not on touch-down: keep trying until audio is running
+function kickAudio() {
+  unlockAudio();
+  if (AC && AC.state === 'running') { for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) removeEventListener(ev, kickAudio, true); return; }
+  if (AC) { try { const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); } catch (e) {} }
+}
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, kickAudio, true);
 /* ---------------- install guide ---------------- */
 (() => {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
