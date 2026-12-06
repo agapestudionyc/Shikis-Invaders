@@ -385,7 +385,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v40';
+const VERSION = 'v41';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -762,11 +762,13 @@ const Music = {
     dark: { mel: [69,0,72,0, 76,0,75,0, 74,0,72,0, 69,0,67,0, 69,0,72,0, 76,0,79,0, 77,0,76,0, 74,0,0,0], bass: [45,45,41,41,43,43,40,44] },
     candy: { mel: [84,0,88,91, 88,0,84,0, 86,0,89,93, 89,0,86,0, 84,0,88,91, 96,0,93,91, 89,88,86,84, 86,0,0,0], bass: [53,50,55,48,53,50,55,48] },
     menu: { mel: [76,0,79,0, 81,0,79,76, 74,0,0,0, 72,0,74,0, 76,0,0,79, 76,0,74,72, 69,0,0,0, 0,0,0,0, 72,0,76,0, 79,0,81,79, 77,0,76,74, 72,0,0,0, 74,0,77,0, 76,0,74,72, 72,0,0,0, 0,0,0,0], bass: [48,45,50,43,48,45,41,43] },
+    psych: { mel: [0], bass: [45,0,45,52, 55,0,52,48, 50,0,50,57, 54,0,57,50, 45,0,45,52, 55,0,52,48, 52,0,52,56, 59,0,56,52],
+      ch: [[57,60,64,67], [62,66,69,72], [57,60,64,67], [64,68,71,74]] },
     crazy: { mel: [69,70,73,0, 76,75,70,69, 81,0,80,76, 75,73,70,69, 69,72,75,78, 81,78,75,72, 70,76,70,76, 69,0,57,0], bass: [45,46,45,46,41,42,40,39] },
   },
   start(track, key = 0) {
     if (!AC) return; this.stop();
-    this.track = track; this.key = key; this.tempo = { main: 138, dark: 150, candy: 146, crazy: 178, menu: 96 }[track] || 140;
+    this.track = track; this.key = key; this.tempo = { main: 138, dark: 150, candy: 146, crazy: 178, menu: 96, psych: 124 }[track] || 140;
     this.next = AC.currentTime + 0.08; this.step = 0; this.timer = setInterval(() => this.sched(), 50);
   },
   stop() { clearInterval(this.timer); this.timer = null; },
@@ -774,6 +776,16 @@ const Music = {
   play(i, when) {
     const mf = m => 440 * Math.pow(2, (m + this.key - 69) / 12), tr = this.T[this.track];
     const m = tr.mel[i % tr.mel.length];
+    if (this.track === 'psych') {   // the band: bass + organ + drums. The melody comes from the notes you hit.
+      const tp = this.T.psych, bar = Math.floor(i / 8) % 4, bm = tp.bass[i % 32];
+      if (bm) tone(mf(bm), 0.24, 'triangle', 0.17, null, when, musG);
+      if (i % 8 === 0) for (const c of tp.ch[bar]) tone(mf(c), 1.6, 'sine', 0.018, null, when, musG);
+      if (i % 8 === 2 || i % 8 === 6 || i % 8 === 7) for (const c of tp.ch[bar]) tone(mf(c), 0.16, 'square', 0.012, null, when, musG);
+      if (i % 4 === 0) noise(0.1, 0.14, 150, when, musG);
+      if (i % 4 === 2) noise(0.08, 0.07, 2600, when, musG);
+      noise(0.025, 0.018, 8000, when, musG);
+      return;
+    }
     if (this.track === 'menu') {   // soft lounge: round tones, light brush on the off-beats
       if (m) tone(mf(m), 0.32, 'triangle', 0.07, null, when, musG);
       const bm = tr.bass[Math.floor(i / 8) % tr.bass.length];
@@ -951,12 +963,12 @@ function enterSecret() {
   const g = G; g.portal = null; g.shots.length = 0;
   g.secret = {
     t: 0, rx: 0.5, ry: 0.72, life: SEC_LIFE, shots: [], ut: [], parts: [], fireT: 0.5, side: 0, shake: 0, flash: 0, hurtT: 0,
-    chomp: 0, text: null, result: null, endT: 0, rage: false, notes: [], seqN: 0, kits: [], cling: null, scratch: [], saved: 0, combo: 0, comboT: 0, firstBarf: true, asp: 0.56,
+    chomp: 0, text: null, result: null, endT: 0, rage: false, notes: [], seqN: 0, cell: 4, stickOn: false, kits: [], cling: null, scratch: [], saved: 0, combo: 0, comboT: 0, firstBarf: true, asp: 0.56,
     B: { hp: SEC_HP, x: 0.5, y: 0.3, z: -0.9, open: 0, tOpen: 0, mode: 'enter', mt: 0, atkT: 2.5, gag: 0, flash: 0, tx: 0.5, ty: 0.3 },
   };
   g.secret.flash = 0.9; g.secret.shake = 0.5;
   g.secret.text = { big: 'ANOTHER DIMENSION', small: 'FOLLOW HIS BEAT...', t: 3 };
-  Music.start('crazy'); SFX.roar(); renderPanel();
+  Music.start('psych'); SFX.roar(); renderPanel();
 }
 function exitSecret() {
   const g = G, S = g.secret, win = S.result === 'win';
@@ -985,7 +997,11 @@ function secHurtPlayer(n, why) {
 function updateSecret(dt) {
   const S = G.secret, B = S.B;
   S.t += dt; B.mt += dt; S.hurtT -= dt; B.flash -= dt;
-  { const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0); S.rx = clamp(S.rx + kx * 0.7 * dt, 0.05, 0.95); S.ry = clamp(S.ry + ky * 0.7 * dt, 0.12, 0.92); }
+  { // stick / arrows / touch pad act like a joystick on the 3x3 board: push = that spot, let go = center
+    const [px, py] = padStick('any'), kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    const x = clamp(px + kx + (S.vx || 0), -1, 1), y = clamp(py + ky + (S.vy || 0), -1, 1);
+    if (Math.abs(x) > 0.45 || Math.abs(y) > 0.45) { S.cell = cellDir(x, y); S.stickOn = true; } else if (S.stickOn) { S.cell = 4; S.stickOn = false; }
+    const k = Math.min(1, dt * 16); S.rx += (cellX(S.cell) - S.rx) * k; S.ry += (cellY(S.cell) - S.ry) * k; }
   if (S.shake > 0) S.shake -= dt; if (S.flash > 0) S.flash -= dt; if (S.chomp > 0) S.chomp -= dt;
   if (S.text && S.text.t > 0) S.text.t -= dt;
   for (const p of S.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.5 * dt; }
@@ -1001,12 +1017,12 @@ function updateSecret(dt) {
   S.fireT -= dt;
   if (S.fireT <= 0 && S.chomp <= 0) {
     S.fireT = 0.11; S.side ^= 1;
-    S.shots.push({ sx: S.side ? 0.16 : 0.84, sy: 0.98, tx: S.rx + rand(-0.012, 0.012), ty: S.ry + rand(-0.012, 0.012), t: 0, dur: 0.2 });
+    S.shots.push({ sx: S.side ? 0.16 : 0.84, sy: 0.98, tx: S.rx + rand(-0.01, 0.01), ty: S.ry + rand(-0.01, 0.01), cell: S.cell, t: 0, dur: 0.2 });
     SFX.shoot();
   }
   for (const sh of S.shots) {
     sh.t += dt;
-    if (sh.t >= sh.dur && !sh.done) { sh.done = true; secShotHit(sh.tx, sh.ty); }
+    if (sh.t >= sh.dur && !sh.done) { sh.done = true; secShotHit(sh.tx, sh.ty, sh.cell); }
   }
   S.shots = S.shots.filter(sh => !sh.done);
   // ---- utensils flying at you ----
@@ -1018,8 +1034,8 @@ function updateSecret(dt) {
   // ---- the beat: notes to shoot in order ----
   for (const n of S.notes) {
     const was = n.t; n.t += dt;
-    if (was < 0 && n.t >= 0) tone(NOTE_F[n.i % NOTE_F.length], 0.12, 'triangle', 0.06);
-    if (n.res) n.rt += dt; else if (n.t > n.life) { n.res = 'miss'; n.rt = 0; SFX.hurt && tone(150, 0.15, 'sawtooth', 0.05, 90); }
+    if (was < 0 && n.t >= 0) psyTone(n.m - 12, 0.035, 0.45);   // the conductor hums it, you play it
+    if (n.res) n.rt += dt; else if (n.t > n.life) { n.res = 'miss'; n.rt = 0; psyTone(n.m - 1, 0.04, 0.35); }
   }
   // ---- kittens launched from his mouth ----
   for (const k of S.kits) {
@@ -1062,7 +1078,7 @@ function updateSecret(dt) {
       B.x += (0.5 - B.x) * dt; B.y += (swayY - B.y) * dt * 2; B.z += (0 - B.z) * dt * 2; B.tOpen = 0;
       if (S.notes.length && S.notes.every(n => n.res && n.rt > 0.35)) {
         const miss = S.notes.filter(n => n.res === 'miss').length, n = S.notes.length;
-        if (!miss) { B.hp -= 20; B.flash = 0.3; S.shake = 0.4; S.text = { big: 'PERFECT!', small: 'HE LOST THE BEAT', t: 1.4 }; SFX.clear(); if (B.hp <= 0) secWin(); }
+        if (!miss) { B.hp -= 20; B.flash = 0.3; S.shake = 0.4; S.text = { big: 'PERFECT!', small: 'GROOVY, BABY', t: 1.4 }; [0, 0.09, 0.18].forEach((d, j) => setTimeout(() => psyTone(S.notes.length ? 81 + j * 3 : 81 + j * 3, 0.05, 0.5), d * 1000)); if (B.hp <= 0) secWin(); }
         else if (miss > n / 2) { S.notes.length = 0; secHurtPlayer(1, 'OFF BEAT!'); }
         S.notes.length = 0; B.mode = 'idle'; B.mt = 0; B.atkT = rage ? rand(0.8, 1.2) : rand(1.1, 1.6);
       }
@@ -1114,33 +1130,51 @@ function updateSecret(dt) {
 }
 // coordinated kitten volleys: every landing spot is marked before it lands
 function queueVolley(S, B, rage) {
-  const types = NORMAL_TYPES.concat(CANDY_TYPES), spots = [[0.1, 0.2], [0.9, 0.2], [0.1, 0.84], [0.9, 0.84], [0.5, 0.86], [0.08, 0.52], [0.92, 0.52]];
-  const n = rage ? 6 : 4, gap = rage ? 0.5 : 0.65; let last = 0, prev = -1;
+  const types = NORMAL_TYPES.concat(CANDY_TYPES), spots = [3, 5, 3, 5, 6, 8, 0, 2, 7];   // mostly the sides, sometimes a corner
+  const n = rage ? 5 : 4, gap = rage ? 1.0 : 1.25; let last = 0, prev = -1;
   for (let i = 0; i < n; i++) {
-    let j; do j = irand(0, spots.length - 1); while (j === prev); prev = j;
-    last = 0.45 + i * gap;
-    S.kits.push({ type: types[irand(0, types.length - 1)], x0: B.x, y0: B.y, tx: spots[j][0] + rand(-0.03, 0.03), ty: spots[j][1] + rand(-0.03, 0.03), curve: rand(-0.1, 0.1), t: -last, dur: rage ? 0.95 : 1.15, rot: rand(-0.3, 0.3), spin: rand(-2, 2), hp: 1, hit: 0 });
+    let c; do c = spots[irand(0, spots.length - 1)]; while (c === prev); prev = c;
+    last = 0.6 + i * gap;
+    S.kits.push({ type: types[irand(0, types.length - 1)], cell: c, x0: B.x, y0: B.y, tx: cellX(c), ty: cellY(c), curve: rand(-0.08, 0.08), t: -last, dur: rage ? 1.6 : 1.9, rot: rand(-0.3, 0.3), spin: rand(-2, 2), hp: 1, hit: 0 });
   }
-  S.text = { big: 'KITTEN TOSS!', small: 'CATCH THEM BEFORE HE EATS THEM', t: 1.6 };
+  S.text = { big: 'SAVE THE KITTENS!', small: 'AIM WHERE THEY GLOW', t: 2 };
   return last + 0.3;
 }
 // the beat: numbered notes pop up around the screen; shoot them in order before their ring closes
 const NOTE_F = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+// melodies the conductor plays (A minor pentatonic, fits the band); you play them back by hitting the notes
+const MOTIFS = [[76, 79, 81, 79, 76, 74, 72], [69, 72, 74, 76, 79, 81, 84], [81, 79, 76, 74, 76, 72, 69], [72, 74, 76, 79, 76, 74, 81], [84, 81, 79, 81, 76, 79, 74]];
+function psyTone(m, v = 0.07, len = 0.6) {
+  if (!AC) return; const f = 440 * Math.pow(2, (m - 69) / 12), t0 = AC.currentTime;
+  for (const [d, k] of [[0, 1], [0.28, 0.42], [0.56, 0.18]]) {
+    const t = t0 + d, o = AC.createOscillator(), o2 = AC.createOscillator(), l = AC.createOscillator(), lg = AC.createGain(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2.006;
+    l.frequency.value = 5.5; lg.gain.value = f * 0.014; l.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(f * 7, t); fl.frequency.exponentialRampToValueAtTime(f * 1.4, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * k, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(sfxG);
+    for (const x of [o, o2, l]) { x.start(t); x.stop(t + len + 0.05); }
+  }
+}
+// the whole screen is an invisible 3x3 board: stick / arrows / finger pick one of 9 spots (no grid is drawn)
+const GX = [0.17, 0.5, 0.83], GY = [0.25, 0.53, 0.8];
+const cellX = c => GX[c % 3], cellY = c => GY[Math.floor(c / 3)];
+function cellAt(nx, ny) { return (ny < 0.39 ? 0 : ny < 0.67 ? 1 : 2) * 3 + (nx < 1 / 3 ? 0 : nx < 2 / 3 ? 1 : 2); }
+function cellDir(x, y, dz = 0.45) { return (y < -dz ? 0 : y > dz ? 2 : 1) * 3 + (x < -dz ? 0 : x > dz ? 2 : 1); }
 function uDist(x1, y1, x2, y2) { const a = G.secret.asp || 0.56; return a < 1 ? Math.hypot((x1 - x2) / a, y1 - y2) : Math.hypot(x1 - x2, (y1 - y2) * a); }
 function queueSeq(S, rage) {
   S.seqN++;
-  const n = Math.min(8, (rage ? 5 : 4) + Math.floor(S.seqN / 3)), gap = rage ? 0.42 : 0.55, life = rage ? 1.6 : 1.9;
-  let px = S.rx, py = S.ry; S.notes.length = 0;
+  const n = Math.min(rage ? 7 : 6, 3 + Math.floor(S.seqN / 2) + (rage ? 1 : 0)), gap = rage ? 0.72 : 0.88, life = rage ? 2.2 : 2.6;
+  let prev = S.cell; S.notes.length = 0; const mot = MOTIFS[(S.seqN - 1) % MOTIFS.length];
   for (let i = 0; i < n; i++) {
-    let x, y, k = 0; do { x = rand(0.1, 0.9); y = rand(0.2, 0.84); k++; } while (k < 40 && (uDist(x, y, px, py) < 0.4 || uDist(x, y, px, py) > 0.95 || S.notes.some(o => uDist(x, y, o.x, o.y) < 0.2)));
-    S.notes.push({ x, y, i, t: -(0.5 + i * gap), life: life + i * 0.12, res: null, rt: 0 });
-    px = x; py = y;
+    let c; do c = irand(0, 8); while (c === prev); prev = c;
+    S.notes.push({ m: mot[i % mot.length], x: cellX(c), y: cellY(c), cell: c, i, t: -(0.6 + i * gap), life: life + i * 0.25, res: null, rt: 0 });
   }
-  S.text = S.seqN === 1 ? { big: 'FOLLOW THE BEAT!', small: 'SHOOT THE NOTES IN ORDER: 1, 2, 3...', t: 2.2 } : { big: ['MAESTRO!', 'ENCORE!', 'ONE MORE TIME!', 'FASTER!'][irand(0, 3)], small: '', t: 1 };
+  S.text = S.seqN === 1 ? { big: 'FOLLOW THE BEAT!', small: 'AIM AT THE NOTES IN ORDER: 1, 2, 3...', t: 2.4 } : { big: ['MAESTRO!', 'ENCORE!', 'ONE MORE TIME!', 'BRAVO!'][irand(0, 3)], small: '', t: 1 };
   return n;
 }
 function spark(x, y, col, n) { const S = G.secret; for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: rand(-0.35, 0.35), vy: rand(-0.4, 0.15), t: 0, life: rand(0.3, 0.6), col, r: rand(2, 5) }); }
-function secShotHit(x, y) {
+function secShotHit(x, y, cell) {
   const S = G.secret, B = S.B;
   for (const u of S.ut) {
     if (u.dead || u.t < 0) continue;
@@ -1148,13 +1182,13 @@ function secShotHit(x, y) {
     if (Math.hypot(ux - x, uy - y) < sz + 0.02) { u.hp--; spark(x, y, '#ffffff', 3); if (u.hp <= 0) { u.dead = true; spark(ux, uy, '#7aff6a', 10); SFX.pop(); } return; }
   }
   const act = S.notes.find(n => !n.res);
-  if (act && act.t >= 0 && uDist(x, y, act.x, act.y) < 0.085) {
-    act.res = 'hit'; act.rt = 0; B.hp -= 9; B.flash = 0.06; tone(NOTE_F[act.i % NOTE_F.length] * 2, 0.1, 'square', 0.05);
+  if (act && act.t >= 0 && act.cell === cell) {
+    act.res = 'hit'; act.rt = 0; B.hp -= 9; B.flash = 0.06; psyTone(act.m, 0.08, 0.7);
     for (let i = 0; i < 6; i++) S.parts.push({ x: act.x, y: act.y, vx: rand(-0.4, 0.4), vy: rand(-0.5, 0.1), t: 0, life: 0.5, col: ['#ffd84a', '#ffffff', '#2f8fd6'][i % 3], r: rand(4, 7) });
     if (B.hp <= 0) secWin(); return;
   }
   let best = null, bp = -1;
-  for (const k of S.kits) { if (k.happy || k.t / k.dur < 0.3) continue; const p = k.t / k.dur, q = kitPos(k), sz = kitSize(k); if (p > bp && Math.hypot(q[0] - x, q[1] - y) < Math.max(0.065, sz * 0.5)) { best = k; bp = p; } }
+  for (const k of S.kits) { if (k.happy || k.t / k.dur < 0.25) continue; const p = k.t / k.dur; if (p > bp && k.cell === cell) { best = k; bp = p; } }
   if (best) {
     best.hp--; best.hit = 0.1; spark(x, y, '#ffffff', 3);
     if (best.hp <= 0) {
@@ -1423,7 +1457,7 @@ function drawPaw(ctx, x, y, s, rot) {
   ctx.restore();
 }
 function drawNotes(ctx, W, H, S) {
-  const U = Math.min(W, H), r = U * 0.075, lw = Math.max(2, U * 0.008), act = S.notes.find(n => !n.res);
+  const U = Math.min(W, H), r = Math.min(W / 3, H * 0.28) * 0.42, lw = Math.max(2, U * 0.008), act = S.notes.find(n => !n.res);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (act && act.t >= 0) { const nx = S.notes[act.i + 1]; if (nx && nx.t >= 0) { ctx.setLineDash([lw * 2, lw * 2]); ctx.strokeStyle = 'rgba(18,10,20,.6)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(act.x * W, act.y * H); ctx.lineTo(nx.x * W, nx.y * H); ctx.stroke(); ctx.setLineDash([]); } }
   for (let k = S.notes.length - 1; k >= 0; k--) {
@@ -1444,6 +1478,15 @@ function drawNotes(ctx, W, H, S) {
   }
   ctx.textBaseline = 'alphabetic';
 }
+// the spot a kitten is heading to: a soft glowing patch (one grid cell) with a SAVE! tag
+function drawKitSpot(ctx, W, H, S, k) {
+  const p = clamp(k.t / k.dur, 0, 1), cw = W / 3, ch = H * 0.28, x = cellX(k.cell) * W, y = cellY(k.cell) * H, U = Math.min(W, H), on = S.cell === k.cell;
+  const pulse = 0.5 + 0.5 * Math.sin(S.t * 10), late = p > 0.7 && Math.floor(S.t * 12) % 2;
+  ctx.globalAlpha = 0.3 + pulse * 0.15 + (on ? 0.15 : 0); ctx.fillStyle = late ? '#ff3d6e' : '#2f8fd6';
+  ctx.beginPath(); ctx.ellipse(x, y, cw * 0.42, ch * 0.44, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 0.9; ctx.setLineDash([U * 0.02, U * 0.015]); ctx.lineWidth = Math.max(2, U * 0.007); ctx.strokeStyle = on ? '#fff8e8' : INK; ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 1; ctx.textAlign = 'center'; secText(ctx, on ? 'GOT IT!' : 'SAVE!', x, y - ch * 0.3, Math.round(U * 0.04), '#2f8fd6');
+}
 // landing markers: honest size of the hit zone, blinking right before impact
 function drawMarker(ctx, W, H, x, y, rad, p, col) {
   if (p > 0.75 && Math.floor(G.secret.t * 14) % 2) return;
@@ -1458,7 +1501,7 @@ function drawSecret(ctx, W, H) {
   drawToonBG(ctx, W, H, S);
   try { drawToonBoss(ctx, W, H, S, B); } catch (err) { render.dirty = true; if (!drawSecret.rep) { drawSecret.rep = 1; window.__err && window.__err('boss: ' + err.message); } }
   // where things will land
-  for (const k of S.kits) if (!k.happy && k.t >= -0.35) drawMarker(ctx, W, H, k.tx, k.ty, 0.07, clamp(k.t / k.dur, 0, 1), 'rgba(80,200,255,.45)');
+  for (const k of S.kits) if (!k.happy && k.t >= -0.6) drawKitSpot(ctx, W, H, S, k);
   drawNotes(ctx, W, H, S);
   for (const u of S.ut) drawMarker(ctx, W, H, u.tx, u.ty, SEC_UT_R, clamp(u.t / u.dur, 0, 1), 'rgba(255,200,40,.5)');
   // kittens, far first
@@ -2699,14 +2742,19 @@ function updateOut() {
   $('outRetry').disabled = save.hearts <= 0;
 }
 function pauseGame() { if (state !== 'play') return; state = 'paused'; Music.stop(); refreshMenu(); showOverlay('pause'); }
-function resumeGame() { if (state !== 'paused') return; state = 'play'; showOverlay(null); last = performance.now(); if (G.secret) { Music.start('crazy'); return; } Music.start(stageTrack(), G.C.mut >= 2 && !G.C.boss && !G.psy ? -3 : 0); }
+function resumeGame() { if (state !== 'paused') return; state = 'play'; showOverlay(null); last = performance.now(); if (G.secret) { Music.start('psych'); return; } Music.start(stageTrack(), G.C.mut >= 2 && !G.C.boss && !G.psy ? -3 : 0); }
 
 /* ---------------- input ---------------- */
 let drag = null;
 function beginDrag(e, scale) { unlockAudio(); if (state !== 'play' || !G) return; const dsh = COOP ? (G.ships.find(s => s.src === 'kb') || G.ships[0]) : G.ship; drag = { ship: dsh, id: e.pointerId, sx: e.clientX, sy: e.clientY, tx: dsh.tx, ty: dsh.ty, srx: G.secret ? G.secret.rx : 0, sry: G.secret ? G.secret.ry : 0, scale }; }
+function secretPointer(e) {
+  const S = G.secret;
+  if (drag.pad) { const r = Math.max(24, FWpx * 0.06); S.vx = clamp((e.clientX - drag.sx) / r, -1, 1); S.vy = clamp((e.clientY - drag.sy) / r, -1, 1); return; }
+  const rc = fcv.getBoundingClientRect(); S.cell = cellAt((e.clientX - rc.left) / rc.width, (e.clientY - rc.top) / rc.height); S.stickOn = false;
+}
 function moveDrag(e) {
   if (!drag || e.pointerId !== drag.id || !G) return;
-  if (G.secret) { const S = G.secret, k = drag.scale / BW; S.rx = clamp(drag.srx + (e.clientX - drag.sx) * k, 0.05, 0.95); S.ry = clamp(drag.sry + (e.clientY - drag.sy) * k, 0.12, 0.92); if (S.rx <= 0.05 || S.rx >= 0.95) { drag.sx = e.clientX; drag.srx = S.rx; } if (S.ry <= 0.12 || S.ry >= 0.92) { drag.sy = e.clientY; drag.sry = S.ry; } return; }
+  if (G.secret) { secretPointer(e); return; }
   const ds = drag.ship || G.ship;
   ds.tx = clamp(drag.tx + (e.clientX - drag.sx) * drag.scale, 8, BW - 8);
   ds.ty = clamp(drag.ty + (e.clientY - drag.sy) * drag.scale, SHIP_MINY, SHIP_MAXY);
@@ -2714,13 +2762,13 @@ function moveDrag(e) {
   if (ds.tx <= 8 || ds.tx >= BW - 8) { drag.sx = e.clientX; drag.tx = ds.tx; }
   if (ds.ty <= SHIP_MINY || ds.ty >= SHIP_MAXY) { drag.sy = e.clientY; drag.ty = ds.ty; }
 }
-function endDrag(e) { if (drag && e.pointerId === drag.id) drag = null; $('padDot').style.display = 'none'; }
+function endDrag(e) { if (drag && e.pointerId === drag.id) { if (G && G.secret && drag.pad) { G.secret.vx = G.secret.vy = 0; } drag = null; } $('padDot').style.display = 'none'; }
 const pad = $('pad');
 function padDot(e) { const r2 = pad.getBoundingClientRect(); Object.assign($('padDot').style, { display: 'block', left: (e.clientX - r2.left) + 'px', top: (e.clientY - r2.top) + 'px' }); }
-pad.addEventListener('pointerdown', e => { e.preventDefault(); beginDrag(e, BW / FWpx * 1.7); try { pad.setPointerCapture(e.pointerId); } catch (er) {} padDot(e); });
+pad.addEventListener('pointerdown', e => { e.preventDefault(); beginDrag(e, BW / FWpx * 1.7); if (drag) drag.pad = true; try { pad.setPointerCapture(e.pointerId); } catch (er) {} padDot(e); });
 pad.addEventListener('pointermove', e => { moveDrag(e); if (drag) padDot(e); });
 pad.addEventListener('pointerup', endDrag); pad.addEventListener('pointercancel', endDrag);
-fcv.addEventListener('pointerdown', e => { e.preventDefault(); beginDrag(e, BW / FWpx * 1.3); try { fcv.setPointerCapture(e.pointerId); } catch (er) {} });
+fcv.addEventListener('pointerdown', e => { e.preventDefault(); beginDrag(e, BW / FWpx * 1.3); if (drag && G && G.secret) secretPointer(e); try { fcv.setPointerCapture(e.pointerId); } catch (er) {} });
 fcv.addEventListener('pointermove', moveDrag); fcv.addEventListener('pointerup', endDrag); fcv.addEventListener('pointercancel', endDrag);
 document.addEventListener('touchmove', e => { if (!e.target.closest('.card, #install')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
