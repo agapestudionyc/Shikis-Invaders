@@ -391,7 +391,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v49';
+const VERSION = 'v50';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -2212,15 +2212,24 @@ function updateMissiles(dt) {
   const g = G; g.mis = g.mis || [];
   if (save.skin === 'van') for (const s of g.ships) {
     if (!s.alive) continue; s.misT = (s.misT === undefined ? 1.5 : s.misT) - dt;
-    if (s.misT <= 0 && g.cats.some(c => !c.dead && c.y > 0)) { s.misT = 2.1; const a = -Math.PI / 2 + rand(-0.6, 0.6); g.mis.push({ x: s.x, y: s.y - 6, a, t: 0 }); tone(300, 0.12, 'sawtooth', 0.025, 900); }
+    if (s.misT <= 0 && g.cats.some(c => !c.dead && c.y > 0)) { s.misT = 2.1; g.mis.push({ x: s.x - 3, y: s.y - 7, a: -Math.PI / 2 + rand(-0.25, 0.25), t: 0, lit: false }); tone(180, 0.08, 'square', 0.03, 120); part('puff', s.x - 3, s.y - 7, 0, 0, 0.2, '#d9cde6'); }
   }
   for (const m of g.mis) {
     m.t += dt; let tg = null, bd = 1e9;
     for (const c of g.cats) { if (c.dead || c.y < 0) continue; const d = Math.hypot(c.x - m.x, c.y - m.y); if (d < bd) { bd = d; tg = c; } }
-    if (tg) { let da = Math.atan2(tg.y - m.y, tg.x - m.x) - m.a; da = Math.atan2(Math.sin(da), Math.cos(da)); m.a += clamp(da, -5 * dt, 5 * dt); }
-    m.x += Math.cos(m.a) * 120 * dt; m.y += Math.sin(m.a) * 120 * dt;
-    if (Math.floor(m.t * 30) % 2) part('px', m.x, m.y, rand(-10, 10), rand(-10, 10), 0.25, '#ffd84a');
-    if (tg && bd < 7) { m.dead = true; damageCat(tg, 1); part('puff', m.x, m.y, 0, 0, 0.25, '#ff8a3a'); SFX.bonk(); }
+    // 1) pops out of the roof and floats up, 2) ignites with a flash, 3) accelerates and chases its cat with a smoke trail
+    if (m.t < 0.3) { m.y -= 18 * dt; m.x += Math.cos(m.a) * 4 * dt; }
+    else {
+      if (!m.lit) { m.lit = true; tone(220, 0.25, 'sawtooth', 0.03, 1200); part('puff', m.x, m.y + 2, 0, 0, 0.18, '#ffd84a'); for (let i = 0; i < 4; i++) part('px', m.x, m.y + 2, rand(-25, 25), rand(10, 40), 0.25, '#ff8a3a'); }
+      if (tg) { let da = Math.atan2(tg.y - m.y, tg.x - m.x) - m.a; da = Math.atan2(Math.sin(da), Math.cos(da)); m.a += clamp(da, -5 * dt, 5 * dt); }
+      const sp = Math.min(150, 30 + (m.t - 0.3) * 260);
+      m.x += Math.cos(m.a) * sp * dt; m.y += Math.sin(m.a) * sp * dt;
+      const tx = m.x - Math.cos(m.a) * 2, ty = m.y - Math.sin(m.a) * 2;
+      part('px', tx, ty, rand(-6, 6), rand(-6, 6), 0.45, Math.random() < 0.5 ? '#8a8fa3' : '#c0c8d8');
+      if (Math.random() < 0.7) part('px', tx, ty, -Math.cos(m.a) * 30, -Math.sin(m.a) * 30, 0.12, Math.random() < 0.5 ? '#ffd84a' : '#ff8a3a');
+    }
+    if (m.lit && tg && bd < 7) { m.dead = true; damageCat(tg, 1); g.shake = Math.max(g.shake, 0.08); SFX.splat();
+      part('puff', m.x, m.y, 0, 0, 0.25, '#ffffff'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; part('px', m.x, m.y, Math.cos(a) * rand(40, 70), Math.sin(a) * rand(40, 70), rand(0.25, 0.45), ['#ffd84a', '#ff8a3a', '#ff3d6e'][i % 3]); } }
     if (m.t > 3 || m.x < -10 || m.x > BW + 10 || m.y < -20 || m.y > BH + 10) m.dead = true;
   }
   g.mis = g.mis.filter(m => !m.dead);
@@ -2401,7 +2410,7 @@ function drawGame() {
     else { if (Math.floor(dr.t * 8) % 2) { b.fillStyle = '#ffffff'; b.fillRect(dr.x - 6, dr.y - 6 + bob, 12, 12); } blitC(SPR['item_' + dr.item], dr.x, dr.y + bob); }
   }
   for (const rk of g.rocks) blitC(rockSprite(rk.rad, rk.col), rk.x, rk.y);
-  if (g.mis) for (const m of g.mis) { b.fillStyle = '#ffffff'; b.fillRect(Math.round(m.x) - 1, Math.round(m.y) - 1, 2, 2); b.fillStyle = '#ff3d6e'; b.fillRect(Math.round(m.x - Math.cos(m.a) * 2), Math.round(m.y - Math.sin(m.a) * 2), 1, 1); }
+  if (g.mis) for (const m of g.mis) { const ca = Math.cos(m.a), sa = Math.sin(m.a); b.fillStyle = '#ffffff'; b.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); b.fillRect(Math.round(m.x - ca), Math.round(m.y - sa), 1, 1); b.fillStyle = '#ff3d6e'; b.fillRect(Math.round(m.x + ca), Math.round(m.y + sa), 1, 1); if (!m.lit && Math.floor(m.t * 20) % 2) { b.fillStyle = '#ffd84a'; b.fillRect(Math.round(m.x - ca * 2), Math.round(m.y - sa * 2), 1, 1); } }
   const tent = C.mut >= 2 ? 4 : 0;
   for (const c of g.cats) {
     if (c.y < -20) continue;
