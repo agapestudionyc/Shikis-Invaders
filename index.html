@@ -434,7 +434,7 @@ const irand = (a, b) => Math.floor(rand(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const BW = 224, BH = 224;
-const VERSION = 'v53';
+const VERSION = 'v54';
 const MAXH = 3, REGEN = 15 * 60 * 1000, KIBBLE_PER_BOMB = 25;
 
 const fcv = $('field'), fctx = fcv.getContext('2d');
@@ -1811,7 +1811,7 @@ function nextWave() {
   if (g.pwave >= C.phases[g.phase].length) {
     g.phase++; g.pwave = 0;
     if (g.phase >= 5) { stageClear(); return; }
-    if (g.phase % 2 === 0) dropItem('gift', rand(30, BW - 30), -8);   // a gift after phases 2 and 4 only
+    if (g.phase % 2 === 0 || g.ships.length > 1) dropItem('gift', rand(30, BW - 30), -8);   // solo: a gift after phases 2 and 4 only · co-op: after every phase
   }
   const type = C.phases[g.phase][g.pwave++];
   g.waveI++;
@@ -2018,6 +2018,7 @@ function killCat(c) {
   SFX.meow();
   if (rand() < 0.6) dropItem('kibble', c.x, c.y);
   const rr = rand();
+  if (G.ships.length > 1 && rand() < 0.009) dropItem('gift', c.x, c.y);   // co-op: an extra gift roll, so gifts drop about twice as often
   if (rr < 0.007) dropItem('gift', c.x, c.y);
   else if (rr < 0.019) dropItem('tuna', c.x, c.y);
   else if (rr < 0.044) dropItem('item', c.x, c.y, ['bomb', 'shield', 'nap', 'magnet'][irand(0, 3)]);
@@ -2068,7 +2069,8 @@ function useItem(k) {
 }
 const WEAPONS = ['fish', 'sardine', 'laser'];
 // laser is rare: only some gifts (from world 2) carry it, and it shows for a short red flash in the cycle
-const giftWeapon = dr => { if (!dr.lz) return WEAPONS[Math.floor(dr.t / 1.8) % 2]; const m = dr.t % 4.4; return m < 1.8 ? 'fish' : m < 3.6 ? 'sardine' : 'laser'; };
+// co-op: the gift sits on SARDINE twice as long as on FISH, so sardines are much easier to grab
+const giftWeapon = dr => { if (!dr.lz) return G && G.ships.length > 1 ? (dr.t % 3.6 < 1.2 ? 'fish' : 'sardine') : WEAPONS[Math.floor(dr.t / 1.8) % 2]; const m = dr.t % 4.4; return m < 1.8 ? 'fish' : m < 3.6 ? 'sardine' : 'laser'; };
 const SUPER_T = 20;
 function powerUp(label) {
   const s = G.ship;
